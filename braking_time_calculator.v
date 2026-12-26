@@ -1,12 +1,14 @@
-// This module is the combinitional circuit for 'Braking Time Calculator'
-module braking_time_calculator(input [2:0] d_in;
+// This file is the combinitional circuit for 'Braking Time Calculator'
+
+// braking time calculator
+module braking_time_calculator(input [2:0] ;
 endmodule
 
-// Distance Shifter circuit
-module distance_shifter (input [2:0] d_in, output [9:0] d_out);
+//X calculator - Distance Shifter circuit
+module x_calculator (input [2:0] d_in, output [9:0] x);
     // The output must at least have 9 bits
     // input = D
-    // output = X = 100D = [8:0] d_out
+    // output = X = 100D = [8:0] x
 
     // First addition: a = d6 + d5
     wire [9:0] a;
@@ -32,22 +34,100 @@ module distance_shifter (input [2:0] d_in, output [9:0] d_out);
     full_adder fa8 (d6[8], d5[8], c_out1[8], a[8], c_out1[9]);
     full_adder fa9 (d6[9], d5[9], c_out1[9], a[9], c_out1[10]);
 
-    // Second addition: d_out = a + d2
+    // Second addition: x = a + d2
     wire [10:0] c_out2;
 
     assign c_out2[0] = 1'b0;
 
-    full_adder fx0 (a[0], d2[0], c_out2[0], d_out[0], c_out2[1]);
-    full_adder fx1 (a[1], d2[1], c_out2[1], d_out[1], c_out2[2]);
-    full_adder fx2 (a[2], d2[2], c_out2[2], d_out[2], c_out2[3]);
-    full_adder fx3 (a[3], d2[3], c_out2[3], d_out[3], c_out2[4]);
-    full_adder fx4 (a[4], d2[4], c_out2[4], d_out[4], c_out2[5]);
-    full_adder fx5 (a[5], d2[5], c_out2[5], d_out[5], c_out2[6]);
-    full_adder fx6 (a[6], d2[6], c_out2[6], d_out[6], c_out2[7]);
-    full_adder fx7 (a[7], d2[7], c_out2[7], d_out[7], c_out2[8]);
-    full_adder fx8 (a[8], d2[8], c_out2[8], d_out[8], c_out2[9]);
-    full_adder fx9 (a[9], d2[9], c_out2[9], d_out[9], c_out2[10]);
+    full_adder fx0 (a[0], d2[0], c_out2[0], x[0], c_out2[1]);
+    full_adder fx1 (a[1], d2[1], c_out2[1], x[1], c_out2[2]);
+    full_adder fx2 (a[2], d2[2], c_out2[2], x[2], c_out2[3]);
+    full_adder fx3 (a[3], d2[3], c_out2[3], x[3], c_out2[4]);
+    full_adder fx4 (a[4], d2[4], c_out2[4], x[4], c_out2[5]);
+    full_adder fx5 (a[5], d2[5], c_out2[5], x[5], c_out2[6]);
+    full_adder fx6 (a[6], d2[6], c_out2[6], x[6], c_out2[7]);
+    full_adder fx7 (a[7], d2[7], c_out2[7], x[7], c_out2[8]);
+    full_adder fx8 (a[8], d2[8], c_out2[8], x[8], c_out2[9]);
+    full_adder fx9 (a[9], d2[9], c_out2[9], x[9], c_out2[10]);
     
 endmodule
 
-// T calculator
+// Q calculator
+module q_calculator (input[9:0] x, input [1:0]k , output[0:9] q);
+
+    // Multiplexer in gate-level
+    wire[9:0] I0, I1, I2, I3;
+    assign I0 = x;
+    assign I1 = {1'b0, x[9:1]};
+    assign I2 = {2'b00, x[9:2]};
+    assign I3 = {3'b000, x[9:3]};
+    
+    wire[1:0] k_not
+    not n0(k_not[0],k[0]);
+    not n1(k_not[1],k[1]);
+    
+    wire o0, o1, o2, o3;
+    and a0(o0,I0,k_not[1],k_not[0]);
+    and a1(o1,I1,k[0],k_not[1]);
+    and a2(o2,I2,k[1],k_not[0]);
+    and a3(o3,I3,k[1],k[0]);
+
+    or OR2 (q,o0,o1,o2,o3);
+endmodule
+
+// v calculator - decoder
+module v_calculator (
+    input [1:0] k,
+    output [6:0] v
+);
+
+    wire [1:0] k_not;
+    not n0(k_not[0], k[0]);
+    not n1(k_not[1], k[1]);
+
+    // Decoder outputs
+    wire [3:0] D;
+
+    and a0(D[0], k_not[1], k_not[0]);
+    and a1(D[1], k_not[1], k[0]);
+    and a2(D[2], k[1], k_not[0]);
+    and a3(D[3], k[1], k[0]);
+
+    // Select the corresponding speed
+    assign v = ({7{D[0]}} & 7'd10) |
+               ({7{D[1]}} & 7'd20) |
+               ({7{D[2]}} & 7'd40) |
+               ({7{D[3]}} & 7'd80);
+
+endmodule
+
+// T calculator - the subtractor
+module t_calculator (
+    input [9:0] q,
+    input [6:0] v,
+    output [9:0] t
+);
+
+    wire [9:0] new_v;
+    assign new_v = {3'b000, v};
+
+    // One's complement of v
+    wire [9:0] new_v_prime;
+    assign new_v_prime = ~new_v;
+
+    // Ripple-carry subtraction
+    wire [10:0] c_out;
+    assign c_out[0] = 1'b1;
+
+    full_adder ft0  (q[0], new_v_prime[0], c_out[0], t[0], c_out[1]);
+    full_adder ft1  (q[1], new_v_prime[1], c_out[1], t[1], c_out[2]);
+    full_adder ft2  (q[2], new_v_prime[2], c_out[2], t[2], c_out[3]);
+    full_adder ft3  (q[3], new_v_prime[3], c_out[3], t[3], c_out[4]);
+    full_adder ft4  (q[4], new_v_prime[4], c_out[4], t[4], c_out[5]);
+    full_adder ft5  (q[5], new_v_prime[5], c_out[5], t[5], c_out[6]);
+    full_adder ft6  (q[6], new_v_prime[6], c_out[6], t[6], c_out[7]);
+    full_adder ft7  (q[7], new_v_prime[7], c_out[7], t[7], c_out[8]);
+    full_adder ft8  (q[8], new_v_prime[8], c_out[8], t[8], c_out[9]);
+    full_adder ft9  (q[9], new_v_prime[9], c_out[9], t[9], c_out[10]);
+
+endmodule
