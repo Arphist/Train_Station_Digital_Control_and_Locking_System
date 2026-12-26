@@ -76,16 +76,17 @@ module q_calculator (input[9:0] x, input [1:0]k , output[0:9] q);
 endmodule
 
 // v calculator - decoder
+// Calculates v according to the 2-bit speed code k.
 module v_calculator (
     input [1:0] k,
     output [6:0] v
 );
 
+    // Decoder
     wire [1:0] k_not;
     not n0(k_not[0], k[0]);
     not n1(k_not[1], k[1]);
 
-    // Decoder outputs
     wire [3:0] D;
 
     and a0(D[0], k_not[1], k_not[0]);
@@ -93,41 +94,57 @@ module v_calculator (
     and a2(D[2], k[1], k_not[0]);
     and a3(D[3], k[1], k[0]);
 
-    // Select the corresponding speed
-    assign v = ({7{D[0]}} & 7'd10) |
-               ({7{D[1]}} & 7'd20) |
-               ({7{D[2]}} & 7'd40) |
-               ({7{D[3]}} & 7'd80);
+    // Gate-level output generation
+    wire [6:0] o0, o1, o2, o3;
+    // {7{D0)}} repeats D0, 7 times.
+    and g0(o0, 7'b0001010, {7{D[0]}}); // 10
+    and g1(o1, 7'b0010100, {7{D[1]}}); // 20
+    and g2(o2, 7'b0101000, {7{D[2]}}); // 40
+    and g3(o3, 7'b1010000, {7{D[3]}}); // 80
+
+    or g4(v, o0, o1, o2, o3);
 
 endmodule
 
 // T calculator - the subtractor
+// Calculates t = q - v using two's complement.
 module t_calculator (
     input [9:0] q,
     input [6:0] v,
     output [9:0] t
 );
 
+    // Extend v to 10 bits
     wire [9:0] new_v;
     assign new_v = {3'b000, v};
 
-    // One's complement of v
+    // One's complement using NOT gates
     wire [9:0] new_v_prime;
-    assign new_v_prime = ~new_v;
+
+    not n0(new_v_prime[0], new_v[0]);
+    not n1(new_v_prime[1], new_v[1]);
+    not n2(new_v_prime[2], new_v[2]);
+    not n3(new_v_prime[3], new_v[3]);
+    not n4(new_v_prime[4], new_v[4]);
+    not n5(new_v_prime[5], new_v[5]);
+    not n6(new_v_prime[6], new_v[6]);
+    not n7(new_v_prime[7], new_v[7]);
+    not n8(new_v_prime[8], new_v[8]);
+    not n9(new_v_prime[9], new_v[9]);
 
     // Ripple-carry subtraction
     wire [10:0] c_out;
     assign c_out[0] = 1'b1;
 
-    full_adder ft0  (q[0], new_v_prime[0], c_out[0], t[0], c_out[1]);
-    full_adder ft1  (q[1], new_v_prime[1], c_out[1], t[1], c_out[2]);
-    full_adder ft2  (q[2], new_v_prime[2], c_out[2], t[2], c_out[3]);
-    full_adder ft3  (q[3], new_v_prime[3], c_out[3], t[3], c_out[4]);
-    full_adder ft4  (q[4], new_v_prime[4], c_out[4], t[4], c_out[5]);
-    full_adder ft5  (q[5], new_v_prime[5], c_out[5], t[5], c_out[6]);
-    full_adder ft6  (q[6], new_v_prime[6], c_out[6], t[6], c_out[7]);
-    full_adder ft7  (q[7], new_v_prime[7], c_out[7], t[7], c_out[8]);
-    full_adder ft8  (q[8], new_v_prime[8], c_out[8], t[8], c_out[9]);
-    full_adder ft9  (q[9], new_v_prime[9], c_out[9], t[9], c_out[10]);
+    full_adder ft0 (q[0], new_v_prime[0], c_out[0], t[0], c_out[1]);
+    full_adder ft1 (q[1], new_v_prime[1], c_out[1], t[1], c_out[2]);
+    full_adder ft2 (q[2], new_v_prime[2], c_out[2], t[2], c_out[3]);
+    full_adder ft3 (q[3], new_v_prime[3], c_out[3], t[3], c_out[4]);
+    full_adder ft4 (q[4], new_v_prime[4], c_out[4], t[4], c_out[5]);
+    full_adder ft5 (q[5], new_v_prime[5], c_out[5], t[5], c_out[6]);
+    full_adder ft6 (q[6], new_v_prime[6], c_out[6], t[6], c_out[7]);
+    full_adder ft7 (q[7], new_v_prime[7], c_out[7], t[7], c_out[8]);
+    full_adder ft8 (q[8], new_v_prime[8], c_out[8], t[8], c_out[9]);
+    full_adder ft9 (q[9], new_v_prime[9], c_out[9], t[9], c_out[10]);
 
 endmodule
