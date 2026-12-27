@@ -130,6 +130,52 @@ module fsm #(parameter ACTIVE = 3'b000, parameter ARRIVAL = 3'b001, parameter DE
                     end
                 end
                 DEPARTURE: begin
+                    // in DEPARTURE we assign the output for 10s
+                    // d = 1111, P = 1100
+                    // deadline = 10s
+
+                    // if the direction is closed:
+                    if (west_east_closed[direction]) begin
+                        // TODO DENY IT
+                    //          w1=x, w2=x, w3=x - e1=x, e2=x, e3=x
+                    // There is an Error! so the last LED is turned on.
+                    4'b0001 : led <= {6'b000000,direction_not,direction,1'b1};
+                        present_state <= ACTIVE;
+                    end
+                    deadline <= 4'b1010;
+                    start <= 1
+                    four_chars_for_seven_segment[15:12] <= 4'1111;
+                    four_chars_for_seven_segment[11:8] <= train_id;
+                    four_chars_for_seven_segment[7:4] <= 4'b1100;
+                    four_chars_for_seven_segment[3:0] <= selected_platform;
+                    //setting LED output
+                    case(selected_platform)
+                    //          w1=0, w2=0, w3=x - e1=0, e2=0, e3=x
+                    4'b0001 : led <= {6'b000000,direction_not,direction,1'b0};
+                            // emptying the platforms:
+                            platform[3:0] <= 4b'0000;
+                    //          w1=0, w2=1, w3=x - e1=0, e2=1, e3=x
+                    4'b0010 : led <= {6'b010010,direction_not,direction,1'b0};
+                            // emptying the platforms:
+                            platform[7:4] <= 4b'0000;
+                    //          w1=1, w2=x, w3=0 - e1=1. e2=x, e3=0 
+                    4'b0011 : led <= {6'b100100,direction_not,direction,1'b0};
+                            // emptying the platforms:
+                            platform[11:8] <= 4b'0000;
+                    //          w1=1, w2=x, w3=1 - e1=1. e2=x, e3=1 
+                    4'b0100 : led <= {6'b101101,direction_not,direction,1'b0};
+                            // emptying the platforms:
+                            platform[15:12] <= 4b'0000;
+                    endcase
+                    if (is_done == 1) begin
+                        start <= 0;
+                        deadline <= 4'b0000;
+                    end
+                // TODO: now the train that had broke behind the station before can come in.
+                //       so we are gonna need two storage elements to remember the trains which are
+                //       kept behind the station so then they're able to arrive in.
+                //       also what if two trains have closed two ends? can the train at the station
+                //       depart?
                 end
                 BRAKE: begin
                     // in BRAKE we assign the ouput for 5s
@@ -154,7 +200,7 @@ module fsm #(parameter ACTIVE = 3'b000, parameter ARRIVAL = 3'b001, parameter DE
                 EMER_ERROR: begin
                     // in this state we show E--E and none-Err oscillating (1s) for 20s
                     // TODO: do we need another timer to represent the sense of oscillating?
-                    // E = 1011, not(LEDs off) = 1111, - = 1110, r = 1101
+                    // E = 1011, TODO: non(LEDs off) = ????, - = 1110, r = 1101
                     deadline = 5'b10100;
                     start <= 1;
                     // TODO: how to know that 11001 represents 25??
