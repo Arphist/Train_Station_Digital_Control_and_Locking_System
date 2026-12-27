@@ -4,9 +4,12 @@ module fsm #(parameter ACTIVE = 3'b000, parameter ARRIVAL = 3'b001, parameter DE
             parameter BRAKE = 3'b011, parameter EMER_ERROR = 3'b100, parameter EMER_CROSS = 3'b101)
 
             (input clk, input[2:0] command, input[2:0] distance, input[1:0]speed_k, input train_type,
-             input direction, input[3:0]train_id, output reg[15:0] four_chars_for_seven_segment);
+             input direction, input[3:0]train_id, output reg[15:0] four_chars_for_seven_segment,output reg[8:0] led);
              // I assumed that train_type will be given to the module, train_type = 0 -> ordinary and 1 -> aids_express
-
+             // for directions: 0 means west and 1 means east
+    // direction_not: we will gonna need it in showing output LED direction:
+    wire direction_not;
+    not n0(direction_not,direction);
     wire out_clk, start, is_done;
     // time calculated for braking
     wire[9:0] t;
@@ -17,6 +20,8 @@ module fsm #(parameter ACTIVE = 3'b000, parameter ARRIVAL = 3'b001, parameter DE
     wire[3:0] selected_platform;
     // the time that counter counts from
     wire[4:0] deadline;
+    // Two direction are checked if they are closed or open to cross, 1 means closed and 0 means empty (ready to cross)
+    wire [1:0] west_east_closed;
     // west pins
     wire [2:0] west_pins;
     // east pins
@@ -31,6 +36,7 @@ module fsm #(parameter ACTIVE = 3'b000, parameter ARRIVAL = 3'b001, parameter DE
         start = 1'b0;
         deadline = 4'b0000;
         platform = 4'b0000;
+        west_east_closed = 2'b00;
         present_state = ACTIVE;
     end
    
@@ -50,8 +56,6 @@ module fsm #(parameter ACTIVE = 3'b000, parameter ARRIVAL = 3'b001, parameter DE
         .t(t),
         .is_negative(is_negative)
     );
-    //module braking_time_calculator(input[2:0] d, input[1:0] k, output [9:0] t,output is_negative);
-
 
     always @ (posedge out_clk) begin
         if(command == reset)begin
@@ -65,6 +69,8 @@ module fsm #(parameter ACTIVE = 3'b000, parameter ARRIVAL = 3'b001, parameter DE
                     platform[3:0] <= train_id;
                     // selected_platform = 1
                     selected_platform = 4'b0001;
+                    // assigning pins: 
+                    // left 3-bits: west - right 3-bits: east
                     present_state <= ARRIVAL;
                 end else if (platform[7:4] == 4'b0000) begin
                     platform[7:4] <= train_id;
@@ -107,6 +113,17 @@ module fsm #(parameter ACTIVE = 3'b000, parameter ARRIVAL = 3'b001, parameter DE
                     four_chars_for_seven_segment[11:8] <= train_id;
                     four_chars_for_seven_segment[7:4] <= 4'b1100;
                     four_chars_for_seven_segment[3:0] <= selected_platform;
+                    //setting LED output
+                    case(selected_platform)
+                    //          w1=0, w2=0, w3=x - e1=0, e2=0, e3=x
+                    4'b0001 : led <= {6'b000000,direction_not,direction,1'b0};
+                    //          w1=0, w2=1, w3=x - e1=0, e2=1, e3=x
+                    4'b0010 : led <= {6'b010010,direction_not,direction,1'b0};
+                    //          w1=1, w2=x, w3=0 - e1=1. e2=x, e3=0 
+                    4'b0011 : led <= {6'b100100,direction_not,direction,1'b0};
+                    //          w1=1, w2=x, w3=1 - e1=1. e2=x, e3=1 
+                    4'b0100 : led <= {6'b101101,direction_not,direction,1'b0};
+                    endcase
                     if (is_done == 1) begin
                         start <= 0;
                         deadline <= 4'b0000;
@@ -115,11 +132,64 @@ module fsm #(parameter ACTIVE = 3'b000, parameter ARRIVAL = 3'b001, parameter DE
                 DEPARTURE: begin
                 end
                 BRAKE: begin
-                    // in BRAKE we assign the ouput
+                    // in BRAKE we assign the ouput for 5s
+                    // E = 1011
+                    deadline <= 4'0101;
+                    start <= 1;
+                    // TODO: how to know that 11001 represents 25??
+                    four_chars_for_seven_segment[15:12] <= 4'b1011;
+                    four_chars_for_seven_segment[11:8] <= ;
+                    four_chars_for_seven_segment[7:4] <= ;
+                    four_chars_for_seven_segment[3:0] <= ;
+                    if (direction) begin
+                        west_east_closed[1]<=1'b1; 
+                    end else begin
+                        west_east_closed[0]<=1'b1; 
+                    end
+                    if (is_done == 1) begin
+                        start <= 0;
+                        deadline <= 4'b0000;
+                    end
                 end
                 EMER_ERROR: begin
+                    // in this state we show E--E and none-Err oscillating (1s) for 20s
+                    // TODO: do we need another timer to represent the sense of oscillating?
+                    // E = 1011, not(LEDs off) = 1111, - = 1110, r = 1101
+                    deadline = 5'b10100;
+                    start <= 1;
+                    // TODO: how to know that 11001 represents 25??
+                    four_chars_for_seven_segment[15:12] <= ;
+                    four_chars_for_seven_segment[11:8] <= ;
+                    four_chars_for_seven_segment[7:4] <= ;
+                    four_chars_for_seven_segment[3:0] <= ;
+                    //setting LED output
+                    // w0=1 - e0=1
+                    //TODO: but there is no place for w0 and e0 in LED output so I will set all pins to zero
+                    // However there is an Error here so the last LED is turned on.
+                    led <= {6'b000000,direction_not,direction,1'b1};
+                    if (is_done == 1) begin
+                        start <= 0;
+                        deadline <= 4'b0000;
+                    end
                 end
                 EMER_CROSS: begin
+                    // in this state output is E--E for 20s
+                    deadline = 5'b10100;
+                    start <= 1;
+                    // E = 1011, - = 1110
+                    four_chars_for_seven_segment[15:12] <= 4'b1011;
+                    four_chars_for_seven_segment[11:8] <= 4'b1110;
+                    four_chars_for_seven_segment[7:4] <= 4'b1110;
+                    four_chars_for_seven_segment[3:0] <= 4'b1011;
+                    //setting LED output
+                    // w0=1 - e0=1
+                    //TODO: but there is no place for w0 and e0 in LED output so I will set all pins to zero
+                    // and there is NO Error here so the last LED is turned off.
+                    led <= {6'b000000,direction_not,direction,1'b0};
+                    if (is_done == 1) begin
+                        start <= 0;
+                        deadline <= 4'b0000;
+                    end
                 end
             endcase
         end
