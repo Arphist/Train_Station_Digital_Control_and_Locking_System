@@ -16,9 +16,9 @@ module counter (input clk, input fpga_freq, input ud, output [4:0] q);
     );
     JK_Flip_Flop jkff1 (
         .clk(one_hz_clk),
-        .j(1'b0)
-        .k(1'b0)
-        .q(q[0])
+        .j(or_out[0])
+        .k(or_out[0])
+        .q(q[1])
     );
     JK_Flip_Flop jkff2 (
         .clk(one_hz_clk),
@@ -32,12 +32,26 @@ module counter (input clk, input fpga_freq, input ud, output [4:0] q);
         .k(1'b0)
         .q(q[0])
     );
-    JK_Flip_Flop jkff4 (
-        .clk(one_hz_clk),
-        .j(1'b0)
-        .k(1'b0)
-        .q(q[0])
-    );
+
+    // declaring q_nots
+    wire[4:0] q_not;
+    not n0(q_not[0],q[0])
+    not n1(q_not[1],q[1])
+    not n2(q_not[2],q[2])
+    not n3(q_not[3],q[3])
+    not n4(q_not[4],q[4])
+
+    // and-gate outputs
+    wire[7:0] and_out;
+    and a0(and_out[0],ud,q[0]);
+    and a1(and_out[1],ud,q_not[0]);
+
+    // or_gate outputs
+    wire[2:0] or_out;
+    or o0 (or_out[0],and_out[0],and_out[1]);
+
+    // TODO: check newly commited files and also check this entire file.
+    // TODO: continue from the second jkff in the circuit scheme.
 endmodule
 
 // JK_Flip_Flop to remember each bit.
