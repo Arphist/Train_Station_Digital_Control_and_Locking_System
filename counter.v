@@ -1,13 +1,6 @@
 // This file is used to count.
 
-module counter (input clk, input fpga_freq, input ud, output [4:0] q);
-    reg one_hz_clk;
-    freq_devider(
-        .fpga_freq(fpga_freq),
-        .clk(clk),
-        .out_clk(one_hz_clk)
-    );
-
+module counter (input clk, input ud, output [4:0] q);
     JK_Flip_Flop jkff0 (
         .clk(one_hz_clk),
         .j(1'b0)
