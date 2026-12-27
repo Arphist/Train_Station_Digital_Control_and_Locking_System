@@ -66,8 +66,6 @@ module counter (input clk, input fpga_freq, input ud, output [4:0] q);
     or o2 (or_out[2],and_out[4],and_out[5]);
     or o2 (or_out[3],and_out[6],and_out[7]);
 
-    // TODO: check newly commited files and also check this entire file.
-    
 endmodule
 
 // JK_Flip_Flop to remember each bit.
