@@ -1,11 +1,33 @@
 // This file is the combinitional circuit for 'Braking Time Calculator'
 
 // braking time calculator
-module braking_time_calculator(input [2:0] ;
+module braking_time_calculator(input[2:0] d, input[1:0] k, output [9:0] t,output is_negative);
+    wire[9:0] x;
+    wire[9:0] q;
+    wire[6:0] v;
+    x_calculator ux(
+        .d(d),
+        .x(x)
+    );
+    q_calculator uq(
+        .x(x),
+        .k(k),
+        .q(q)
+    );
+    v_calculator uv(
+        .k(k),
+        .v(v)
+    );
+    t_calculator ut(
+        .x(x),
+        .v(v),
+        .t(t),
+        .is_negative(is_negative)
+    );
 endmodule
 
 //X calculator - Distance Shifter circuit
-module x_calculator (input [2:0] d_in, output [9:0] x);
+module x_calculator (input [2:0] d, output [9:0] x);
     // The output must at least have 9 bits
     // input = D
     // output = X = 100D = [8:0] x
@@ -17,11 +39,11 @@ module x_calculator (input [2:0] d_in, output [9:0] x);
     // Shifted operands (10 bits)
     wire [9:0] d6, d5, d2;
     // D << 6
-    assign d6 = {1'b0, d_in, 6'b000000};
+    assign d6 = {1'b0, d, 6'b000000};
     // D << 5
-    assign d5 = {2'b00, d_in, 5'b00000};
+    assign d5 = {2'b00, d, 5'b00000};
     // D << 2
-    assign d2 = {5'b00000, d_in, 2'b00};
+    assign d2 = {5'b00000, d, 2'b00};
 
     full_adder fa0 (d6[0], d5[0], c_out1[0], a[0], c_out1[1]);
     full_adder fa1 (d6[1], d5[1], c_out1[1], a[1], c_out1[2]);
@@ -53,26 +75,43 @@ module x_calculator (input [2:0] d_in, output [9:0] x);
 endmodule
 
 // Q calculator
-module q_calculator (input[9:0] x, input [1:0]k , output[0:9] q);
+// Calculates q = x >> k using a 4-to-1 multiplexer.
+module q_calculator (
+    input [9:0] x,
+    input [1:0] k,
+    output [9:0] q
+);
 
-    // Multiplexer in gate-level
-    wire[9:0] I0, I1, I2, I3;
+    // Four possible right shifts
+    wire [9:0] I0, I1, I2, I3;
+
     assign I0 = x;
     assign I1 = {1'b0, x[9:1]};
     assign I2 = {2'b00, x[9:2]};
     assign I3 = {3'b000, x[9:3]};
-    
-    wire[1:0] k_not
-    not n0(k_not[0],k[0]);
-    not n1(k_not[1],k[1]);
-    
-    wire o0, o1, o2, o3;
-    and a0(o0,I0,k_not[1],k_not[0]);
-    and a1(o1,I1,k[0],k_not[1]);
-    and a2(o2,I2,k[1],k_not[0]);
-    and a3(o3,I3,k[1],k[0]);
 
-    or OR2 (q,o0,o1,o2,o3);
+    // Decoder
+    wire [1:0] k_not;
+    not n0(k_not[0], k[0]);
+    not n1(k_not[1], k[1]);
+
+    wire s0, s1, s2, s3;
+
+    and a0(s0, k_not[1], k_not[0]);
+    and a1(s1, k_not[1], k[0]);
+    and a2(s2, k[1], k_not[0]);
+    and a3(s3, k[1], k[0]);
+
+    // Multiplexer: gate-level implementation
+    wire [9:0] o0, o1, o2, o3;
+
+    and g0(o0, I0, {10{s0}});
+    and g1(o1, I1, {10{s1}});
+    and g2(o2, I2, {10{s2}});
+    and g3(o3, I3, {10{s3}});
+
+    or g4(q, o0, o1, o2, o3);
+
 endmodule
 
 // v calculator - decoder
@@ -112,6 +151,7 @@ module t_calculator (
     input [9:0] q,
     input [6:0] v,
     output [9:0] t
+    output is_negative
 );
 
     // Extend v to 10 bits
@@ -147,4 +187,5 @@ module t_calculator (
     full_adder ft8 (q[8], new_v_prime[8], c_out[8], t[8], c_out[9]);
     full_adder ft9 (q[9], new_v_prime[9], c_out[9], t[9], c_out[10]);
 
+    not c_out_not(is_negative,c_out[10]);
 endmodule
