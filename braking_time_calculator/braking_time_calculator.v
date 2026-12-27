@@ -19,7 +19,7 @@ module braking_time_calculator(input[2:0] d, input[1:0] k, output [9:0] t,output
         .v(v)
     );
     t_calculator ut(
-        .x(x),
+        .q(q),
         .v(v),
         .t(t),
         .is_negative(is_negative)
@@ -150,7 +150,7 @@ endmodule
 module t_calculator (
     input [9:0] q,
     input [6:0] v,
-    output [9:0] t
+    output [9:0] t,
     output is_negative
 );
 
