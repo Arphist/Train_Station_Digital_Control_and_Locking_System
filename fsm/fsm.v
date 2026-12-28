@@ -7,6 +7,8 @@ module fsm #(parameter ACTIVE = 3'b000, parameter ARRIVAL = 3'b001, parameter DE
              input direction, input[3:0]train_id, output reg[15:0] four_chars_for_seven_segment,output reg[8:0] led);
              // I assumed that train_type will be given to the module, train_type = 0 -> ordinary and 1 -> aids_express
              // for directions: 0 means west and 1 means east
+
+    //TODO: we should have a module that takes output numbers and turns it into seven-segements and also another one that scans these segments one by one from left to right
     // direction_not: we will gonna need it in showing output LED direction:
     wire direction_not;
     not n0(direction_not,direction);
@@ -63,6 +65,8 @@ module fsm #(parameter ACTIVE = 3'b000, parameter ARRIVAL = 3'b001, parameter DE
             deadline <= 4'b0000;
             present_state <= ACTIVE;
         end else begin
+            //TODO: make a new module for this part (as input takes platform and its outputs are the same array) we set the same array to the platform it self!:
+            // we should also take 'present-state' asthe input as well.
             if (command == arrival) begin
                 // if each one of platform is empty, choose one.
                 if (platform[3:0] == 4'b0000) begin
@@ -104,6 +108,11 @@ module fsm #(parameter ACTIVE = 3'b000, parameter ARRIVAL = 3'b001, parameter DE
             end
             case(present_state)
                 ARRIVAL: begin
+                    //TODO: make a new module for this part (initialize the outputs all with zero and we send start to it so it makes the output what we set here(pass it)):
+                    // when start is 0 it sets all LED and seven segement to zero (seven segement to non) and when start is 1 it set the good value as below
+                    //  we may pass the state, train_id, selected_platform, direction, not_direction
+                    // in these cases we just set the deadline. I don't know maybe i don't make module for here!
+
                     // in ARRIVAL we assign the output for 10s
                     // A = 1010, P = 1100
                     // deadline = 10s
