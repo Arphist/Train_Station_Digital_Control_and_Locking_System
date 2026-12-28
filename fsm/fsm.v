@@ -22,8 +22,6 @@ module fsm #(parameter ACTIVE = 3'b000, parameter ARRIVAL = 3'b001, parameter DE
     wire[3:0] selected_platform;
     // the time that counter counts from
     wire[4:0] deadline;
-    // Two direction are checked if they are closed or open to cross, 1 means closed and 0 means empty (ready to cross)
-    wire [1:0] west_east_closed;
     // west pins
     wire [2:0] west_pins;
     // east pins
@@ -38,7 +36,6 @@ module fsm #(parameter ACTIVE = 3'b000, parameter ARRIVAL = 3'b001, parameter DE
         start = 1'b0;
         deadline = 4'b0000;
         platform = 4'b0000;
-        west_east_closed = 2'b00;
         present_state = ACTIVE;
     end
    
@@ -118,7 +115,7 @@ module fsm #(parameter ACTIVE = 3'b000, parameter ARRIVAL = 3'b001, parameter DE
                     // deadline = 10s
                     deadline <= 4'b1010;
                     start <= 1
-                    four_chars_for_seven_segment[15:12] <= 4'b1010;
+                    four_chars_for_seven_segment[16:12] <= 5'b01010;
                     four_chars_for_seven_segment[11:8] <= train_id;
                     four_chars_for_seven_segment[7:4] <= 4'b1100;
                     four_chars_for_seven_segment[3:0] <= selected_platform;
@@ -144,17 +141,9 @@ module fsm #(parameter ACTIVE = 3'b000, parameter ARRIVAL = 3'b001, parameter DE
                     // d = 1111, P = 1100
                     // deadline = 10s
 
-                    // if the direction is closed:
-                    if (west_east_closed[direction]) begin
-                        // TODO DENY IT
-                    //          w1=x, w2=x, w3=x - e1=x, e2=x, e3=x
-                    // There is an Error! so the last LED is turned on.
-                        led <= {6'b000000,direction_not,direction,1'b1};
-                        present_state <= ACTIVE;
-                    end
                     deadline <= 4'b1010;
                     start <= 1
-                    four_chars_for_seven_segment[15:12] <= 4'1111;
+                    four_chars_for_seven_segment[16:12] <= 5'01111;
                     four_chars_for_seven_segment[11:8] <= train_id;
                     four_chars_for_seven_segment[7:4] <= 4'b1100;
                     four_chars_for_seven_segment[3:0] <= selected_platform;
@@ -194,15 +183,10 @@ module fsm #(parameter ACTIVE = 3'b000, parameter ARRIVAL = 3'b001, parameter DE
                     deadline <= 4'0101;
                     start <= 1;
                     // TODO: how to know that 11001 represents 25??
-                    four_chars_for_seven_segment[15:12] <= 4'b1011;
+                    four_chars_for_seven_segment[16:12] <= 5'b01011;
                     four_chars_for_seven_segment[11:8] <= ;
                     four_chars_for_seven_segment[7:4] <= ;
                     four_chars_for_seven_segment[3:0] <= ;
-                    if (direction) begin
-                        west_east_closed[1]<=1'b1; 
-                    end else begin
-                        west_east_closed[0]<=1'b1; 
-                    end
                     if (is_done == 1) begin
                         start <= 0;
                         deadline <= 4'b0000;
@@ -212,14 +196,14 @@ module fsm #(parameter ACTIVE = 3'b000, parameter ARRIVAL = 3'b001, parameter DE
                 EMER_ERROR: begin
                     // in this state we show E--E and none-Err oscillating (1s) for 20s
                     // TODO: do we need another timer to represent the sense of oscillating?
-                    // E = 1011, TODO: non(LEDs off) = ????, - = 1110, r = 1101
+                    // E = 1011, TODO: non(LEDs off) = 10000, - = 1110, r = 1101
                     deadline = 5'b10100;
                     start <= 1;
                     // TODO: how to know that 11001 represents 25??
-                    four_chars_for_seven_segment[15:12] <= ;
-                    four_chars_for_seven_segment[11:8] <= ;
-                    four_chars_for_seven_segment[7:4] <= ;
-                    four_chars_for_seven_segment[3:0] <= ;
+                    four_chars_for_seven_segment[16:12] <= 5'b10000 ;
+                    four_chars_for_seven_segment[11:8] <= 4'b1011;
+                    four_chars_for_seven_segment[7:4] <= 4'b1101;
+                    four_chars_for_seven_segment[3:0] <= 4'b1101;
                     //setting LED output
                     // w0=1 - e0=1
                     //TODO: but there is no place for w0 and e0 in LED output so I will set all pins to zero
@@ -236,7 +220,7 @@ module fsm #(parameter ACTIVE = 3'b000, parameter ARRIVAL = 3'b001, parameter DE
                     deadline = 5'b10100;
                     start <= 1;
                     // E = 1011, - = 1110
-                    four_chars_for_seven_segment[15:12] <= 4'b1011;
+                    four_chars_for_seven_segment[16:12] <= 5'b01011;
                     four_chars_for_seven_segment[11:8] <= 4'b1110;
                     four_chars_for_seven_segment[7:4] <= 4'b1110;
                     four_chars_for_seven_segment[3:0] <= 4'b1011;
