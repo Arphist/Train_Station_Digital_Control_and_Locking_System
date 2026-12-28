@@ -46,7 +46,7 @@ module fsm #(parameter ACTIVE = 3'b000, parameter ARRIVAL = 3'b001, parameter DE
         .out_clk(out_clk)
     );
     timer ut(
-        .clk(clk),
+        .clk(out_clk),
         .start(start),
         .deadline(deadline),
         .is_done(is_done)
@@ -73,31 +73,32 @@ module fsm #(parameter ACTIVE = 3'b000, parameter ARRIVAL = 3'b001, parameter DE
         if(command == reset)begin
             start <= 1'b0;
             deadline <= 4'b0000;
+            platform <= {16{1'b0}};
             present_state <= ACTIVE;
         end else begin
-            if (command == arrival) begin
+            if (command == arrival && present_state== ACTIVE) begin
                 // if each one of platform is empty, choose one.
                 if (platform[3:0] == 4'b0000) begin
                     platform[3:0] <= train_id;
                     // selected_platform = 1
-                    selected_platform = 4'b0001;
+                    selected_platform <= 4'b0001;
                     // assigning pins: 
                     // left 3-bits: west - right 3-bits: east
                     present_state <= ARRIVAL;
                 end else if (platform[7:4] == 4'b0000) begin
                     platform[7:4] <= train_id;
                     // selected_platform = 2
-                    selected_platform = 4'b0010;
+                    selected_platform <= 4'b0010;
                     present_state <= ARRIVAL;
                 end else if (platform[11:8] == 4'b0000) begin
                     platform[11:8] <= train_id;
                     // selected_platform = 3
-                    selected_platform = 4'b0011;
+                    selected_platform <= 4'b0011;
                     present_state <= ARRIVAL;
                 end else if (platform[15:12] == 4'b0000) begin
                     platform[15:12] <= train_id;
                     // selected_platform = 4
-                    selected_platform = 4'b0100;
+                    selected_platform <= 4'b0100;
                     present_state <= ARRIVAL;
                 // else we should decide based on the train type.
                 end else if (train_type)begin
@@ -113,6 +114,21 @@ module fsm #(parameter ACTIVE = 3'b000, parameter ARRIVAL = 3'b001, parameter DE
                         present_state <= BRAKE;
                     end
                 end
+            end else if (command == departure && present_state == ACTIVE) begin
+                // TODO: the train is ready when the timer which we had set for it reaches the end.
+                //  for instance train #5 has to wait for 6s then it's able to leave.
+                // case(train_id):
+                // 4'b0000: if (ready_depart[0]) present_state <= DEPARTURE;
+                // 4'b0001: if (ready_depart[1]) present_state <= DEPARTURE;
+                // 4'b0010: if (ready_depart[2]) present_state <= DEPARTURE;
+                // 4'b0011: if (ready_depart[3]) present_state <= DEPARTURE;
+                // 4'b0100: if (ready_depart[4]) present_state <= DEPARTURE;
+                // 4'b0101: if (ready_depart[5]) present_state <= DEPARTURE;
+                // 4'b0110: if (ready_depart[6]) present_state <= DEPARTURE;
+                // 4'b0111: if (ready_depart[7]) present_state <= DEPARTURE;
+                // 4'b1000: if (ready_depart[8]) present_state <= DEPARTURE;
+                // 4'b1001: if (ready_depart[9]) present_state <= DEPARTURE;
+                // endcase
             end
             case(present_state)
                 ARRIVAL: begin
@@ -170,7 +186,7 @@ module fsm #(parameter ACTIVE = 3'b000, parameter ARRIVAL = 3'b001, parameter DE
                     // in this state we show E--E and none-Err oscillating (1s) for 20s
                     // TODO: do we need another timer to represent the sense of oscillating?
                     // E = 1011, non(LEDs off) = 10000, - = 1110, r = 1101
-                    deadline = 5'b10100;
+                    deadline <= 5'b10100;
                     start <= 1;
                     if (is_done == 1) begin
                         start <= 0;
@@ -180,7 +196,7 @@ module fsm #(parameter ACTIVE = 3'b000, parameter ARRIVAL = 3'b001, parameter DE
                 end
                 EMER_CROSS: begin
                     // in this state output is E--E for 20s
-                    deadline = 5'b10100;
+                    deadline <= 5'b10100;
                     start <= 1;
                     // E = 1011, - = 1110
                     if (is_done == 1) begin
