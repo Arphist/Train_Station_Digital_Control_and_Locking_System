@@ -10,6 +10,15 @@ module set_outputs #(parameter ACTIVE = 3'b000, parameter ARRIVAL = 3'b001, para
 
         always @ (posedge out_clk) begin
             case(present_state)
+                ACTIVE:
+                    // // in ACTIVE the outputs show the train_ids in platform.
+                    // // TODO: the system must remember which trains are inside the platform.
+                    // four_chars_for_seven_segment[16:12] <= 5'b01010;
+                    // four_chars_for_seven_segment[11:8] <= train_id;
+                    // four_chars_for_seven_segment[7:4] <= 4'b1100;
+                    // four_chars_for_seven_segment[3:0] <= selected_platform;
+                    // all LEDs turns off:
+                    led <= {8{1'b0}};
                 ARRIVAL: begin
                     // in ARRIVAL we assign the output for 10s
                     // A = 1010, P = 1100
@@ -74,7 +83,7 @@ module set_outputs #(parameter ACTIVE = 3'b000, parameter ARRIVAL = 3'b001, para
                     // w0=1 - e0=1
                     //TODO: but there is no place for w0 and e0 in LED output so I will set all pins to zero
                     // However there is an Error here so the last LED is turned on.
-                    led <= {6'b000000,direction_not,direction,1'b1};
+                    led <= {6'b000000,1'b1,1'b1,1'b1};
                 end
                 EMER_CROSS: begin
                     // in this state output is E--E for 20s
@@ -88,7 +97,7 @@ module set_outputs #(parameter ACTIVE = 3'b000, parameter ARRIVAL = 3'b001, para
                     // w0=1 - e0=1
                     //TODO: but there is no place for w0 and e0 in LED output so I will set all pins to zero
                     // and there is NO Error here so the last LED is turned off.
-                    led <= {6'b000000,direction_not,direction,1'b0};
+                    led <= {6'b000000,1'b1,1'b1,1'b0};
                 end
             endcase
         end
