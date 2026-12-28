@@ -4,7 +4,7 @@ module fsm #(parameter ACTIVE = 3'b000, parameter ARRIVAL = 3'b001, parameter DE
             parameter BRAKE = 3'b011, parameter EMER_ERROR = 3'b100, parameter EMER_CROSS = 3'b101)
 
             (input clk, input[2:0] command, input[2:0] distance, input[1:0]speed_k, input train_type,
-             input direction, input[3:0]train_id, output reg[16:0] four_chars_for_seven_segment,output reg[8:0] led);
+             input direction, input[3:0]train_id, output wire[16:0] four_chars_for_seven_segment,output wire[8:0] led);
              // I assumed that train_type will be given to the module, train_type = 0 -> ordinary and 1 -> aids_express
              // for directions: 0 means west and 1 means east
 
@@ -13,13 +13,13 @@ module fsm #(parameter ACTIVE = 3'b000, parameter ARRIVAL = 3'b001, parameter DE
     // direction_not: we will gonna need it in showing output LED direction:
     wire direction_not;
     not n0(direction_not,direction);
-    reg out_clk, start;
-    wire is_done;
+    reg start;
+    wire is_done, out_clk;
     // time calculated for braking
     wire[9:0] t;
     wire is_negative;
     // these wires represent train IDs in platforms, platform[3:0] -> platform 1, platform[7:4] -> platfrom 2, ...
-    wire[15:0] platform;
+    reg[15:0] platform;
     // a batch of wires to represent selected platform for four_chars_for_seven_segment
     reg[3:0] selected_platform;
     // the time that counter counts from
@@ -32,11 +32,11 @@ module fsm #(parameter ACTIVE = 3'b000, parameter ARRIVAL = 3'b001, parameter DE
     parameter reset = 3'b001;
     parameter arrival = 3'b010;
     parameter departure = 3'b100;
-    reg[3:0] present_state;
+    reg[2:0] present_state;
 
     initial begin
         start = 1'b0;
-        deadline = 4'b0000;
+        deadline = 5'b00000;
         platform = {16{1'b0}};
         present_state = ACTIVE;
     end
@@ -61,6 +61,7 @@ module fsm #(parameter ACTIVE = 3'b000, parameter ARRIVAL = 3'b001, parameter DE
         .out_clk(out_clk),
         .present_state(present_state),
         .train_id(train_id),
+        .t(t),
         .selected_platform(selected_platform),
         .direction(direction),
         .direction_not(direction_not),
@@ -68,11 +69,10 @@ module fsm #(parameter ACTIVE = 3'b000, parameter ARRIVAL = 3'b001, parameter DE
         .led(led)
     );
 
-    always @ (posedge out_clk) begin
-        // TODO: can we take this part into another module?
+    always @ (posedge clk) begin
         if(command == reset)begin
             start <= 1'b0;
-            deadline <= 4'b0000;
+            deadline <= 5'b00000;
             platform <= {16{1'b0}};
             present_state <= ACTIVE;
         end else begin
@@ -132,19 +132,14 @@ module fsm #(parameter ACTIVE = 3'b000, parameter ARRIVAL = 3'b001, parameter DE
             end
             case(present_state)
                 ARRIVAL: begin
-                    //TODO: make a new module for this part (initialize the outputs all with zero and we send start to it so it makes the output what we set here(pass it)):
-                    // when start is 0 it sets all LED and seven segement to zero (seven segement to non) and when start is 1 it set the good value as below
-                    //  we may pass the state, train_id, selected_platform, direction, direction_not
-                    // in these cases we just set the deadline. I don't know maybe i don't make module for here!
-
                     // in ARRIVAL we assign the output for 10s
                     // A = 1010, P = 1100
                     // deadline = 10s
-                    deadline <= 4'b1010;
+                    deadline <= 5'b01010;
                     start <= 1;
                     if (is_done == 1) begin
                         start <= 0;
-                        deadline <= 4'b0000;
+                        deadline <= 5'b00000;
                         present_state <= ACTIVE;
                     end
                 end
@@ -155,30 +150,30 @@ module fsm #(parameter ACTIVE = 3'b000, parameter ARRIVAL = 3'b001, parameter DE
 
                     case(selected_platform)
                         // emptying the platforms:
-                        platform[3:0] <= 4'b0000;
+                        4'b0001 : platform[3:0] <= 4'b0000;
                         // emptying the platforms:
-                        platform[7:4] <= 4'b0000;
+                        4'b0010 : platform[7:4] <= 4'b0000;
                         // emptying the platforms:
-                        platform[11:8] <= 4'b0000;
+                        4'b0011 : platform[11:8] <= 4'b0000;
                         // emptying the platforms:
-                        platform[15:12] <= 4'b0000;
+                        4'b0100 : platform[15:12] <= 4'b0000;
                     endcase
                     start <= 1;
-                    deadline <= 4'b1010;
+                    deadline <= 5'b01010;
                     if (is_done == 1) begin
                         start <= 0;
-                        deadline <= 4'b0000;
+                        deadline <= 5'b00000;
                         present_state <= ACTIVE;
                     end
                 end
                 BRAKE: begin
                     // in BRAKE we assign the ouput for 5s
                     // E = 1011
-                    deadline <= 4'0101;
+                    deadline <= 5'b00101;
                     start <= 1;
                     if (is_done == 1) begin
                         start <= 0;
-                        deadline <= 4'b0000;
+                        deadline <= 5'b00000;
                         present_state <= ACTIVE;
                     end
                 end
@@ -190,7 +185,7 @@ module fsm #(parameter ACTIVE = 3'b000, parameter ARRIVAL = 3'b001, parameter DE
                     start <= 1;
                     if (is_done == 1) begin
                         start <= 0;
-                        deadline <= 4'b0000;
+                        deadline <= 5'b00000;
                         present_state <= ACTIVE;
                     end
                 end
@@ -201,7 +196,7 @@ module fsm #(parameter ACTIVE = 3'b000, parameter ARRIVAL = 3'b001, parameter DE
                     // E = 1011, - = 1110
                     if (is_done == 1) begin
                         start <= 0;
-                        deadline <= 4'b0000;
+                        deadline <= 5'b00000;
                         present_state <= ACTIVE;
                     end
                 end

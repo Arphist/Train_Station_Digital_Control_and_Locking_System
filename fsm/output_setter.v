@@ -3,7 +3,7 @@
 module set_outputs #(parameter ACTIVE = 3'b000, parameter ARRIVAL = 3'b001, parameter DEPARTURE = 3'b010,
                     parameter BRAKE = 3'b011, parameter EMER_ERROR = 3'b100, parameter EMER_CROSS = 3'b101)
 
-                    (input out_clk, input[2:0] present_state, input[3:0] train_id,
+                    (input out_clk, input[2:0] present_state, input[3:0] train_id, input[9:0] t,
                     input[3:0] selected_platform, input direction, input direction_not, 
                     output reg[16:0] four_chars_for_seven_segment,output reg[8:0] led);
 
@@ -12,11 +12,11 @@ module set_outputs #(parameter ACTIVE = 3'b000, parameter ARRIVAL = 3'b001, para
             case(present_state)
                 ACTIVE:
                     // // in ACTIVE the outputs show the train_ids in platform.
-                    // // TODO: the system must remember which trains are inside the platform.
-                    // four_chars_for_seven_segment[16:12] <= 5'b01010;
-                    // four_chars_for_seven_segment[11:8] <= train_id;
-                    // four_chars_for_seven_segment[7:4] <= 4'b1100;
-                    // four_chars_for_seven_segment[3:0] <= selected_platform;
+
+                    four_chars_for_seven_segment[16:12] <= {1'b0,platform[3:0]};
+                    four_chars_for_seven_segment[11:8] <= platform[7:4];
+                    four_chars_for_seven_segment[7:4] <= platform[11:8];
+                    four_chars_for_seven_segment[3:0] <= platform[15:12];
                     // all LEDs turns off:
                     led <= {8{1'b0}};
                 ARRIVAL: begin
@@ -64,7 +64,7 @@ module set_outputs #(parameter ACTIVE = 3'b000, parameter ARRIVAL = 3'b001, para
                     // in BRAKE we assign the ouput for 5s
                     // E = 1011
                     
-                    // TODO: for instance we get t = 11001, how do i know that 11001 represents 25 to show it in LED?
+                    // TODO: the modified t (BCD) will be given to the chars
                     four_chars_for_seven_segment[16:12] <= 5'b01011;
                     four_chars_for_seven_segment[11:8] <= ;
                     four_chars_for_seven_segment[7:4] <= ;
@@ -72,7 +72,6 @@ module set_outputs #(parameter ACTIVE = 3'b000, parameter ARRIVAL = 3'b001, para
                 end
                 EMER_ERROR: begin
                     // in this state we show E--E and none-Err oscillating (1s) for 20s
-                    // TODO: do we need another timer to represent the sense of oscillating?
                     // E = 1011, non(LEDs off) = 10000, - = 1110, r = 1101
                     
                     four_chars_for_seven_segment[16:12] <= 5'b10000 ;
@@ -81,7 +80,6 @@ module set_outputs #(parameter ACTIVE = 3'b000, parameter ARRIVAL = 3'b001, para
                     four_chars_for_seven_segment[3:0] <= 4'b1101;
                     //setting LED output
                     // w0=1 - e0=1
-                    //TODO: but there is no place for w0 and e0 in LED output so I will set all pins to zero
                     // However there is an Error here so the last LED is turned on.
                     led <= {6'b000000,1'b1,1'b1,1'b1};
                 end
@@ -95,7 +93,6 @@ module set_outputs #(parameter ACTIVE = 3'b000, parameter ARRIVAL = 3'b001, para
                     four_chars_for_seven_segment[3:0] <= 4'b1011;
                     //setting LED output
                     // w0=1 - e0=1
-                    //TODO: but there is no place for w0 and e0 in LED output so I will set all pins to zero
                     // and there is NO Error here so the last LED is turned off.
                     led <= {6'b000000,1'b1,1'b1,1'b0};
                 end
