@@ -127,6 +127,7 @@ module fsm #(parameter ACTIVE = 3'b000, parameter ARRIVAL = 3'b001, parameter DE
                     if (is_done == 1) begin
                         start <= 0;
                         deadline <= 4'b0000;
+                        present_state <= ACTIVE;
                     end
                 end
                 DEPARTURE: begin
@@ -139,7 +140,7 @@ module fsm #(parameter ACTIVE = 3'b000, parameter ARRIVAL = 3'b001, parameter DE
                         // TODO DENY IT
                     //          w1=x, w2=x, w3=x - e1=x, e2=x, e3=x
                     // There is an Error! so the last LED is turned on.
-                    4'b0001 : led <= {6'b000000,direction_not,direction,1'b1};
+                        led <= {6'b000000,direction_not,direction,1'b1};
                         present_state <= ACTIVE;
                     end
                     deadline <= 4'b1010;
@@ -170,6 +171,7 @@ module fsm #(parameter ACTIVE = 3'b000, parameter ARRIVAL = 3'b001, parameter DE
                     if (is_done == 1) begin
                         start <= 0;
                         deadline <= 4'b0000;
+                        present_state <= ACTIVE;
                     end
                 // TODO: now the train that had broke behind the station before can come in.
                 //       so we are gonna need two storage elements to remember the trains which are
@@ -195,6 +197,7 @@ module fsm #(parameter ACTIVE = 3'b000, parameter ARRIVAL = 3'b001, parameter DE
                     if (is_done == 1) begin
                         start <= 0;
                         deadline <= 4'b0000;
+                        present_state <= ACTIVE;
                     end
                 end
                 EMER_ERROR: begin
@@ -216,6 +219,7 @@ module fsm #(parameter ACTIVE = 3'b000, parameter ARRIVAL = 3'b001, parameter DE
                     if (is_done == 1) begin
                         start <= 0;
                         deadline <= 4'b0000;
+                        present_state <= ACTIVE;
                     end
                 end
                 EMER_CROSS: begin
@@ -235,6 +239,7 @@ module fsm #(parameter ACTIVE = 3'b000, parameter ARRIVAL = 3'b001, parameter DE
                     if (is_done == 1) begin
                         start <= 0;
                         deadline <= 4'b0000;
+                        present_state <= ACTIVE;
                     end
                 end
             endcase
