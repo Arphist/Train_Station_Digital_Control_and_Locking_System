@@ -97,63 +97,63 @@ module fsm #(parameter ACTIVE = 3'b000, parameter ARRIVAL = 3'b001, parameter DE
     timer ut1 (
         .clk(out_clk),
         .start(timer_start[1]),
-        .deadline(deadline[1]),
+        .deadline(train_deadline[1]),
         .is_done(timer_done[1])
     );
 
     timer ut2 (
         .clk(out_clk),
         .start(timer_start[2]),
-        .deadline(deadline[2]),
+        .deadline(train_deadline[2]),
         .is_done(timer_done[2])
     );
 
     timer ut3 (
         .clk(out_clk),
         .start(timer_start[3]),
-        .deadline(deadline[3]),
+        .deadline(train_deadline[3]),
         .is_done(timer_done[3])
     );
 
     timer ut4 (
         .clk(out_clk),
         .start(timer_start[4]),
-        .deadline(deadline[4]),
+        .deadline(train_deadline[4]),
         .is_done(timer_done[4])
     );
 
     timer ut5 (
         .clk(out_clk),
         .start(timer_start[5]),
-        .deadline(deadline[5]),
+        .deadline(train_deadline[5]),
         .is_done(timer_done[5])
     );
 
     timer ut6 (
         .clk(out_clk),
         .start(timer_start[6]),
-        .deadline(deadline[6]),
+        .deadline(train_deadline[6]),
         .is_done(timer_done[6])
     );
 
     timer ut7 (
         .clk(out_clk),
         .start(timer_start[7]),
-        .deadline(deadline[7]),
+        .deadline(train_deadline[7]),
         .is_done(timer_done[7])
     );
 
     timer ut8 (
         .clk(out_clk),
         .start(timer_start[8]),
-        .deadline(deadline[8]),
+        .deadline(train_deadline[8]),
         .is_done(timer_done[8])
     );
 
     timer ut9 (
         .clk(out_clk),
         .start(timer_start[9]),
-        .deadline(deadline[9]),
+        .deadline(train_deadline[9]),
         .is_done(timer_done[9])
     );
 
