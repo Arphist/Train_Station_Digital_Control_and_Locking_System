@@ -34,6 +34,12 @@ module fsm #(parameter ACTIVE = 3'b000, parameter ARRIVAL = 3'b001, parameter DE
     parameter departure = 3'b100;
     reg[2:0] present_state;
 
+    // these are used for 'binary_to_bcd' module:
+    wire [3:0] bcd_thousands;
+    wire [3:0] bcd_hundreds;
+    wire [3:0] bcd_tens;
+    wire [3:0] bcd_ones;
+
     initial begin
         start = 1'b0;
         deadline = 5'b00000;
@@ -71,9 +77,20 @@ module fsm #(parameter ACTIVE = 3'b000, parameter ARRIVAL = 3'b001, parameter DE
         .selected_platform(selected_platform),
         .direction(direction),
         .direction_not(direction_not),
+        .bcd_thousands(bcd_thousands),
+        .bcd_hundreds(bcd_hundreds),
+        .bcd_tens(bcd_tens),
+        .bcd_ones(bcd_ones),
         .four_chars_for_seven_segment(four_chars_for_seven_segment),
         .led(led)
     );
+    binary_to_bcd ubcd (
+    .binary(t),
+    .thousands(bcd_thousands),
+    .hundreds(bcd_hundreds),
+    .tens(bcd_tens),
+    .ones(bcd_ones)
+);
 
     always @ (posedge clk) begin
         if(command == reset)begin
