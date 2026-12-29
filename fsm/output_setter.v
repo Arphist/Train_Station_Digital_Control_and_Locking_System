@@ -7,7 +7,18 @@ module set_outputs #(parameter ACTIVE = 3'b000, parameter ARRIVAL = 3'b001, para
                     input[3:0] bcd_hundreds, input[3:0] bcd_tens, input[3:0] bcd_ones,
                     input[3:0] selected_platform, input direction, input direction_not, input[15:0] platform,
                     output reg[16:0] four_chars_for_seven_segment,output reg[8:0] led);
+        // Initiallizing the outputs of the segments:
+        initial begin
+            four_chars_for_seven_segment = {
+                1'b0, 4'b1111,
+                4'b1111,
+                4'b1111,
+                4'b1111
+            };
 
+            led = 9'b000000000;
+        end
+        
 
         always @ (posedge clk) begin
             case(present_state)
