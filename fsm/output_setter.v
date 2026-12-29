@@ -4,6 +4,7 @@ module set_outputs #(parameter ACTIVE = 3'b000, parameter ARRIVAL = 3'b001, para
                     parameter BRAKE = 3'b011, parameter EMER_ERROR = 3'b100, parameter EMER_CROSS = 3'b101)
 
                     (input clk, input[2:0] present_state, input[3:0] train_id, input[9:0] t,
+                    input[3:0] bcd_hundreds, input[3:0] bcd_tens, input[3:0] bcd_ones,
                     input[3:0] selected_platform, input direction, input direction_not, input[15:0] platform,
                     output reg[16:0] four_chars_for_seven_segment,output reg[8:0] led);
 
@@ -67,9 +68,9 @@ module set_outputs #(parameter ACTIVE = 3'b000, parameter ARRIVAL = 3'b001, para
                     
                     // TODO: the modified t (BCD) will be given to the chars
                     four_chars_for_seven_segment[16:12] <= 5'b01011;
-                    four_chars_for_seven_segment[11:8] <= ;
-                    four_chars_for_seven_segment[7:4] <= ;
-                    four_chars_for_seven_segment[3:0] <= ;
+                    four_chars_for_seven_segment[11:8] <= bcd_hundreds;
+                    four_chars_for_seven_segment[7:4] <= bcd_tens;
+                    four_chars_for_seven_segment[3:0] <= bcd_ones;
                 end
                 EMER_ERROR: begin
                     // in this state we show E--E and blank-Err oscillating (1s) for 20s
