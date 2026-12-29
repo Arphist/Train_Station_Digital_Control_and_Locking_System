@@ -44,8 +44,18 @@ module fsm #(parameter ACTIVE = 3'b000, parameter ARRIVAL = 3'b001, parameter DE
 
     // Trains arrive to the stations and a timer will start, when the deadline ends the train is able to departue,
     // otherwise the fsm will deny its departure.
+    // The time that each train must stay at min (arbitrary, by my decision):
+    // Train_id: 1 - Time: 10s
+    // Train_id: 2 - Time: 5s
+    // Train_id: 3 - Time: 7s
+    // Train_id: 4 - Time: 15s
+    // Train_id: 5 - Time: 3s
+    // Train_id: 6 - Time: 10s
+    // Train_id: 7 - Time: 8s
+    // Train_id: 8 - Time: 6s
+    // Train_id: 9 - Time: 4s
     reg [3:0] timer_start;
-    reg [4:0] deadline [0:3];
+    reg [4:0] platform_deadline [0:3];
     wire [3:0] timer_done;
 
     initial begin
@@ -53,6 +63,13 @@ module fsm #(parameter ACTIVE = 3'b000, parameter ARRIVAL = 3'b001, parameter DE
         deadline = 5'b00000;
         platform = {16{1'b0}};
         present_state = ACTIVE;
+
+        timer_start = 4'b0000;
+
+        platform_deadline[0] = 5'd0;
+        platform_deadline[1] = 5'd0;
+        platform_deadline[2] = 5'd0;
+        platform_deadline[3] = 5'd0;
     end
 
     freq_devider ufd(
@@ -70,28 +87,28 @@ module fsm #(parameter ACTIVE = 3'b000, parameter ARRIVAL = 3'b001, parameter DE
     timer ut0 (
         .clk(out_clk),
         .start(timer_start[0]),
-        .deadline(deadline[0]),
+        .deadline(platform_deadline[0]),
         .is_done(timer_done[0])
     );
 
     timer ut1 (
         .clk(out_clk),
         .start(timer_start[1]),
-        .deadline(deadline[1]),
+        .deadline(platform_deadline[1]),
         .is_done(timer_done[1])
     );
 
     timer ut2 (
         .clk(out_clk),
         .start(timer_start[2]),
-        .deadline(deadline[2]),
+        .deadline(platform_deadline[2]),
         .is_done(timer_done[2])
     );
 
     timer ut3 (
         .clk(out_clk),
         .start(timer_start[3]),
-        .deadline(deadline[3]),
+        .deadline(platform_deadline[3]),
         .is_done(timer_done[3])
     );
     braking_time_calculator ubtc (
@@ -229,6 +246,8 @@ module fsm #(parameter ACTIVE = 3'b000, parameter ARRIVAL = 3'b001, parameter DE
                         deadline <= 5'b00000;
                         selected_platform <= 4'b0000;
                         present_state <= ACTIVE;
+
+                        // now we should start the timer for the train in the selected_platform to wait
 
                     // Search for the platform and after departure empty it.
                     if      (platform[3:0] == train_id) begin platform[3:0] <= 4'b0000; end
