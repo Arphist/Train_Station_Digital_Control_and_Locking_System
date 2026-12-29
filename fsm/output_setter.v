@@ -98,10 +98,14 @@ module set_outputs #(parameter ACTIVE = 3'b000, parameter ARRIVAL = 3'b001, para
                     led <= {6'b000000,1'b1,1'b1,1'b0};
                     // default branch is needed for safety and it's just like initialling.
                 end default: begin
-                    present_state <= ACTIVE;
-                    start <= 1'b0;
-                    deadline <= 5'b00000;
-                    selected_platform <= 4'b0000;
+                    four_chars_for_seven_segment <= {
+                        5'b00000,
+                        4'b0000,
+                        4'b0000,
+                        4'b0000
+                    };
+
+                    led <= 9'b000000000;
                 end
             endcase
         end
