@@ -77,7 +77,6 @@ module set_outputs #(parameter ACTIVE = 3'b000, parameter ARRIVAL = 3'b001, para
                     // in BRAKE we assign the ouput for 5s
                     // E = 1011
                     
-                    // TODO: the modified t (BCD) will be given to the chars
                     four_chars_for_seven_segment[16:12] <= 5'b01011;
                     four_chars_for_seven_segment[11:8] <= bcd_hundreds;
                     four_chars_for_seven_segment[7:4] <= bcd_tens;
