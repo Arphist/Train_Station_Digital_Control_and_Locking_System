@@ -12,7 +12,7 @@ module fsm #(parameter ACTIVE = 3'b000, parameter ARRIVAL = 3'b001, parameter DE
 
     // direction_not: we will gonna need it in showing output LED direction:
     wire direction_not;
-    not n0(direction_not,direction);
+    not n0(direction_not,direction_reg);
 
     // 'start' and 'is_done' are for the display timer
     reg start;
@@ -33,12 +33,6 @@ module fsm #(parameter ACTIVE = 3'b000, parameter ARRIVAL = 3'b001, parameter DE
 
     // the time that counter counts from
     reg[4:0] deadline;
-
-    // pins:
-        // west pins
-        wire [2:0] west_pins;
-        // east pins
-        wire [2:0] east_pins;
 
     // commands from push buttons
     parameter reset = 3'b001;
@@ -72,19 +66,43 @@ module fsm #(parameter ACTIVE = 3'b000, parameter ARRIVAL = 3'b001, parameter DE
 
     // We need to have Moore-style machine and also we want the machine to work with the given inputs
     // in ACTIVE state, so the upcoming inputs won't disturb machine operation.
-    // Hence we need to STORE inputs using declaring them as regs. Here are some inputs which need to be stored:
+    // Hence we need to STORE inputs using declaring them as regs. 
+
+    // These registers store the input values when a valid command is accepted
+    // in the ACTIVE state. By using clocked assignments, the accepted values
+    // are captured on the rising edge of the FPGA clock and remain unchanged
+    // until they are explicitly updated by another accepted command.
+
+    // This prevents changes in external inputs during an ongoing operation
+    // from affecting the FSM's behavior. These registers are inferred as
+    // flip-flops during synthesis, so no separate register modules are needed.
+    
+    // They also help implement a Moore-style FSM with registered input data,
+    // ensuring that the FSM operates using internally stored values rather
+    // than continuously depending on external inputs.
+
+    // Here are some inputs which need to be stored:
     reg [3:0] train_id_reg;
     reg       direction_reg;
     reg [1:0] speed_k_reg;
     reg [2:0] distance_reg;
+
+    // since they're not direct inputs we can initialize them.
+    initial begin
+    train_id_reg = 4'b0000;
+    direction_reg = 1'b0;
+    speed_k_reg = 2'b00;
+    distance_reg = 3'b000;
+    end
 
     initial begin
         start = 1'b0;
         deadline = 5'b00000;
         platform = {16{1'b0}};
         present_state = ACTIVE;
+    end
 
-        initial begin
+    initial begin
         timer_start = 9'b0;
 
         train_deadline[1] = 5'd10;
@@ -96,7 +114,6 @@ module fsm #(parameter ACTIVE = 3'b000, parameter ARRIVAL = 3'b001, parameter DE
         train_deadline[7] = 5'd8;
         train_deadline[8] = 5'd6;
         train_deadline[9] = 5'd4;
-    end
     end
 
     freq_devider ufd(
@@ -176,8 +193,8 @@ module fsm #(parameter ACTIVE = 3'b000, parameter ARRIVAL = 3'b001, parameter DE
     );
 
     braking_time_calculator ubtc (
-        .d(distance),
-        .k(speed_k),
+        .d(distance_reg),
+        .k(speed_k_reg),
         .t(t),
         .is_negative(is_negative)
     );
@@ -193,10 +210,10 @@ module fsm #(parameter ACTIVE = 3'b000, parameter ARRIVAL = 3'b001, parameter DE
         .clk(clk),
         .platform(platform),
         .present_state(present_state),
-        .train_id(train_id),
+        .train_id(train_id_reg),
         .t(t),
         .selected_platform(selected_platform),
-        .direction(direction),
+        .direction(direction_reg),
         .direction_not(direction_not),
         .bcd_hundreds(bcd_hundreds),
         .bcd_tens(bcd_tens),
@@ -221,6 +238,12 @@ module fsm #(parameter ACTIVE = 3'b000, parameter ARRIVAL = 3'b001, parameter DE
         end else begin
             // Checking if the state is ACTIVE to ensure that the FSM is not processing and now is in its idle (ACTIVE-state)
             if (command == arrival && present_state== ACTIVE) begin
+                // when we are shifting to ARRIVAL state we need to update following variables.
+                train_id_reg <= train_id;
+                direction_reg <= direction;
+                speed_k_reg <= speed_k;
+                distance_reg <= distance;
+
                 // emergencies always pass through this way.
                 if (train_type)begin
                     present_state <= EMER_CROSS;
@@ -261,13 +284,18 @@ module fsm #(parameter ACTIVE = 3'b000, parameter ARRIVAL = 3'b001, parameter DE
                         present_state <= BRAKE;
                     end
                 end
+                
             end else if (command == departure && present_state == ACTIVE) begin
                 // once the train_keeper timer over, the train is able to leave
                 // in command == departure we ain't given the selected_platform, we're just given the train_id wich is departing.
-                        if (timer_done[train_id]) begin
-                            timer_start[train_id] <= 1'b0;
-                            present_state <= DEPARTURE;
-                        end
+
+                // when departing the only variables being updated are train_id and direction
+                train_id_reg <= train_id;
+                direction_reg <= direction;
+                    if (timer_done[train_id]) begin
+                        timer_start[train_id] <= 1'b0;
+                        present_state <= DEPARTURE;
+                    end
             end
             case(present_state)
                 ARRIVAL: begin
@@ -283,7 +311,7 @@ module fsm #(parameter ACTIVE = 3'b000, parameter ARRIVAL = 3'b001, parameter DE
                         present_state <= ACTIVE;
 
                         // now when the train arrives completely, we should start the timer for the train in the selected_platform to wait:
-                        timer_start[train_id] <= 1'b1;
+                        timer_start[train_id_reg] <= 1'b1;
                     end
                 end
                 DEPARTURE: begin
@@ -295,10 +323,10 @@ module fsm #(parameter ACTIVE = 3'b000, parameter ARRIVAL = 3'b001, parameter DE
                     deadline <= 5'b01010;
 
                     // searchin to find the platform which the train locates in to select it.
-                    if      (platform[3:0] == train_id) begin selected_platform <= platform[3:0]; end
-                    else if (platform[7:4] == train_id) begin selected_platform <= platform[7:4]; end
-                    else if (platform[11:8] == train_id) begin selected_platform <= platform[11:8]; end
-                    else if (platform[15:12] == train_id) begin selected_platform <= platform[15:12]; end
+                    if      (platform[3:0] == train_id_reg) begin selected_platform <= platform[3:0]; end
+                    else if (platform[7:4] == train_id_reg) begin selected_platform <= platform[7:4]; end
+                    else if (platform[11:8] == train_id_reg) begin selected_platform <= platform[11:8]; end
+                    else if (platform[15:12] == train_id_reg) begin selected_platform <= platform[15:12]; end
 
                     if (is_done == 1) begin
                         start <= 0;
@@ -307,10 +335,10 @@ module fsm #(parameter ACTIVE = 3'b000, parameter ARRIVAL = 3'b001, parameter DE
                         present_state <= ACTIVE;
 
                     // Search for the platform and after departure empty it.
-                    if      (platform[3:0] == train_id) begin platform[3:0] <= 4'b0000; end
-                    else if (platform[7:4] == train_id) begin platform[7:4] <= 4'b0000; end
-                    else if (platform[11:8] == train_id) begin platform[11:8] <= 4'b0000; end
-                    else if (platform[15:12] == train_id) begin platform[15:12] <= 4'b0000; end
+                    if      (platform[3:0] == train_id_reg) begin platform[3:0] <= 4'b0000; end
+                    else if (platform[7:4] == train_id_reg) begin platform[7:4] <= 4'b0000; end
+                    else if (platform[11:8] == train_id_reg) begin platform[11:8] <= 4'b0000; end
+                    else if (platform[15:12] == train_id_reg) begin platform[15:12] <= 4'b0000; end
 
                     end
                 end
