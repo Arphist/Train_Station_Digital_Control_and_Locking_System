@@ -18,7 +18,7 @@ module set_outputs #(parameter ACTIVE = 3'b000, parameter ARRIVAL = 3'b001, para
                     four_chars_for_seven_segment[7:4] <= platform[11:8];
                     four_chars_for_seven_segment[3:0] <= platform[15:12];
                     // all LEDs turns off:
-                    led <= {8{1'b0}};
+                    led <= {9{1'b0}};
                 ARRIVAL: begin
                     // in ARRIVAL we assign the output for 10s
                     // A = 1010, P = 1100

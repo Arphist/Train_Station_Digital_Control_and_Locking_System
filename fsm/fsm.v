@@ -46,7 +46,7 @@ module fsm #(parameter ACTIVE = 3'b000, parameter ARRIVAL = 3'b001, parameter DE
         .out_clk(out_clk)
     );
     timer ut(
-        .clk(out_clk),
+        .clk(clk),
         .start(start),
         .deadline(deadline),
         .is_done(is_done)
@@ -57,7 +57,14 @@ module fsm #(parameter ACTIVE = 3'b000, parameter ARRIVAL = 3'b001, parameter DE
         .t(t),
         .is_negative(is_negative)
     );
-    set_outputs uso (
+    set_outputs uso #(
+        .ACTIVE(ACTIVE),
+        .ARRIVAL(ARRIVAL),
+        .DEPARTURE(DEPARTURE),
+        .BRAKE(BRAKE),
+        .EMER_CROSS(EMER_CROSS),
+        .EMER_ERROR(EMER_ERROR)
+    ) (
         .out_clk(out_clk),
         .present_state(present_state),
         .train_id(train_id),
@@ -77,8 +84,15 @@ module fsm #(parameter ACTIVE = 3'b000, parameter ARRIVAL = 3'b001, parameter DE
             present_state <= ACTIVE;
         end else begin
             if (command == arrival && present_state== ACTIVE) begin
-                // if each one of platform is empty, choose one.
-                if (platform[3:0] == 4'b0000) begin
+                // emergencies always pass through this way.
+                if (train_type)begin
+                    present_state <= EMER_CROSS;
+                // if the train is ordinary, we will decide based on the condition of its braking,
+                // if the train can brake before reaching to station (t>0) so it will stop, and else
+                // it will choose the emergency line (t<0).
+                end
+                // if each one of platform is empty, choose one for non-emergency.
+                else if (platform[3:0] == 4'b0000) begin
                     platform[3:0] <= train_id;
                     // selected_platform = 1
                     selected_platform <= 4'b0001;
@@ -101,11 +115,7 @@ module fsm #(parameter ACTIVE = 3'b000, parameter ARRIVAL = 3'b001, parameter DE
                     selected_platform <= 4'b0100;
                     present_state <= ARRIVAL;
                 // else we should decide based on the train type.
-                end else if (train_type)begin
-                    present_state <= EMER_CROSS;
-                // if the train is ordinary, we will decide based on the condition of its braking,
-                // if the train can brake before reaching to station (t>0) so it will stop, and else
-                // it will choose the emergency line (t<0).
+                
                 end else begin
                     if(is_negative) begin
                         present_state <= EMER_ERROR;
@@ -148,22 +158,19 @@ module fsm #(parameter ACTIVE = 3'b000, parameter ARRIVAL = 3'b001, parameter DE
                     // d = 1111, P = 1100
                     // deadline = 10s
 
-                    case(selected_platform)
-                        // emptying the platforms:
-                        4'b0001 : platform[3:0] <= 4'b0000;
-                        // emptying the platforms:
-                        4'b0010 : platform[7:4] <= 4'b0000;
-                        // emptying the platforms:
-                        4'b0011 : platform[11:8] <= 4'b0000;
-                        // emptying the platforms:
-                        4'b0100 : platform[15:12] <= 4'b0000;
-                    endcase
                     start <= 1;
                     deadline <= 5'b01010;
                     if (is_done == 1) begin
                         start <= 0;
                         deadline <= 5'b00000;
                         present_state <= ACTIVE;
+                    
+                    // searchin to find the platform which the train locates in.
+                    if begin(platform[3:0] == train_id) platform[3:0] <= 4'b0000; end
+                    else if begin(platform[7:4] == train_id) platform[7:4] <= 4'b0000; end
+                    else if begin(platform[11:8] == train_id) platform[11:8] <= 4'b0000; end
+                    else if begin(platform[15:12] == train_id) platform[15:12] <= 4'b0000; end
+                    
                     end
                 end
                 BRAKE: begin
