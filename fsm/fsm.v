@@ -13,23 +13,33 @@ module fsm #(parameter ACTIVE = 3'b000, parameter ARRIVAL = 3'b001, parameter DE
     // direction_not: we will gonna need it in showing output LED direction:
     wire direction_not;
     not n0(direction_not,direction);
+
+    // 'start' and 'is_done' are for the display timer
     reg start;
     wire is_done;
+
     // this is a one Hz clk just for the timer
     wire out_clk;
-    // time calculated for braking
+
+    // time calculated for braking. 'is_nagative' informs if it's negative.
     wire[9:0] t;
     wire is_negative;
+
     // these wires represent train IDs in platforms, platform[3:0] -> platform 1, platform[7:4] -> platfrom 2, ...
     reg[15:0] platform;
+
     // a batch of wires to represent selected platform for four_chars_for_seven_segment
     reg[3:0] selected_platform;
+
     // the time that counter counts from
     reg[4:0] deadline;
-    // west pins
-    wire [2:0] west_pins;
-    // east pins
-    wire [2:0] east_pins;
+
+    // pins:
+        // west pins
+        wire [2:0] west_pins;
+        // east pins
+        wire [2:0] east_pins;
+
     // commands from push buttons
     parameter reset = 3'b001;
     parameter arrival = 3'b010;
@@ -59,6 +69,14 @@ module fsm #(parameter ACTIVE = 3'b000, parameter ARRIVAL = 3'b001, parameter DE
     reg [9:1] timer_start;
     reg [4:0] train_deadline [1:9];
     wire [9:1] timer_done;
+
+    // We need to have Moore-style machine and also we want the machine to work with the given inputs
+    // in ACTIVE state, so the upcoming inputs won't disturb machine operation.
+    // Hence we need to STORE inputs using declaring them as regs. Here are some inputs which need to be stored:
+    reg [3:0] train_id_reg;
+    reg       direction_reg;
+    reg [1:0] speed_k_reg;
+    reg [2:0] distance_reg;
 
     initial begin
         start = 1'b0;
