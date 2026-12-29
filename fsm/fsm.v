@@ -8,7 +8,7 @@ module fsm #(parameter ACTIVE = 3'b000, parameter ARRIVAL = 3'b001, parameter DE
              // I assumed that train_type will be given to the module, train_type = 0 -> ordinary and 1 -> aids_express
              // for directions: 0 means west and 1 means east
 
-    //TODO: we should have a module that takes output numbers and turns it into seven-segements and also another one that scans these segments one by one from left to right
+    //TODO: fsm should have a module that takes output numbers and turns them into seven-segements and also another one that scans these segments one by one from left to right.
 
     // direction_not: we will gonna need it in showing output LED direction:
     wire direction_not;
