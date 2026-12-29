@@ -72,10 +72,10 @@ module set_outputs #(parameter ACTIVE = 3'b000, parameter ARRIVAL = 3'b001, para
                     four_chars_for_seven_segment[3:0] <= ;
                 end
                 EMER_ERROR: begin
-                    // in this state we show E--E and none-Err oscillating (1s) for 20s
-                    // E = 1011, non(LEDs off) = 10000, - = 1110, r = 1101
+                    // in this state we show E--E and blank-Err oscillating (1s) for 20s
+                    // E = 1011, blank(LEDs off) = 11111, - = 1110, r = 1101
                     
-                    four_chars_for_seven_segment[16:12] <= 5'b10000 ;
+                    four_chars_for_seven_segment[16:12] <= 5'b11111 ;
                     four_chars_for_seven_segment[11:8] <= 4'b1011;
                     four_chars_for_seven_segment[7:4] <= 4'b1101;
                     four_chars_for_seven_segment[3:0] <= 4'b1101;
