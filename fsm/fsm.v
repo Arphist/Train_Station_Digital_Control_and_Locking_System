@@ -15,6 +15,8 @@ module fsm #(parameter ACTIVE = 3'b000, parameter ARRIVAL = 3'b001, parameter DE
     not n0(direction_not,direction);
     reg start;
     wire is_done;
+    // this is a one Hz clk just for the timer
+    wire out_clk;
     // time calculated for braking
     wire[9:0] t;
     wire is_negative;
@@ -47,9 +49,13 @@ module fsm #(parameter ACTIVE = 3'b000, parameter ARRIVAL = 3'b001, parameter DE
         present_state = ACTIVE;
     end
 
-    // timer turns fpga clk to one Hz clk inside itself.
-    timer ut(
+    freq_devider ufd(
         .clk(clk),
+        .out_clk(out_clk)
+    );
+    // we pass the one Hz clk to timer to use it. so it becomes one-second-enabeled.
+    timer ut(
+        .clk(out_clk),
         .start(start),
         .deadline(deadline),
         .is_done(is_done)
@@ -77,7 +83,6 @@ module fsm #(parameter ACTIVE = 3'b000, parameter ARRIVAL = 3'b001, parameter DE
         .selected_platform(selected_platform),
         .direction(direction),
         .direction_not(direction_not),
-        .bcd_thousands(bcd_thousands),
         .bcd_hundreds(bcd_hundreds),
         .bcd_tens(bcd_tens),
         .bcd_ones(bcd_ones),
@@ -90,7 +95,7 @@ module fsm #(parameter ACTIVE = 3'b000, parameter ARRIVAL = 3'b001, parameter DE
     .hundreds(bcd_hundreds),
     .tens(bcd_tens),
     .ones(bcd_ones)
-);
+    );
 
     always @ (posedge clk) begin
         if(command == reset)begin
