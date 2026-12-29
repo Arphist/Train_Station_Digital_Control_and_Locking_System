@@ -147,6 +147,7 @@ module fsm #(parameter ACTIVE = 3'b000, parameter ARRIVAL = 3'b001, parameter DE
                     if (is_done == 1) begin
                         start <= 0;
                         deadline <= 5'b00000;
+                        selected_platform <= 4'b0000;
                         present_state <= ACTIVE;
                     end
                 end
@@ -171,6 +172,7 @@ module fsm #(parameter ACTIVE = 3'b000, parameter ARRIVAL = 3'b001, parameter DE
                     if (is_done == 1) begin
                         start <= 0;
                         deadline <= 5'b00000;
+                        selected_platform <= 4'b0000;
                         present_state <= ACTIVE;
                     end
                 end
@@ -182,6 +184,7 @@ module fsm #(parameter ACTIVE = 3'b000, parameter ARRIVAL = 3'b001, parameter DE
                     if (is_done == 1) begin
                         start <= 0;
                         deadline <= 5'b00000;
+                        selected_platform <= 4'b0000;
                         present_state <= ACTIVE;
                     end
                 end
@@ -194,6 +197,7 @@ module fsm #(parameter ACTIVE = 3'b000, parameter ARRIVAL = 3'b001, parameter DE
                     if (is_done == 1) begin
                         start <= 0;
                         deadline <= 5'b00000;
+                        selected_platform <= 4'b0000;
                         present_state <= ACTIVE;
                     end
                 end
@@ -205,6 +209,7 @@ module fsm #(parameter ACTIVE = 3'b000, parameter ARRIVAL = 3'b001, parameter DE
                     if (is_done == 1) begin
                         start <= 0;
                         deadline <= 5'b00000;
+                        selected_platform <= 4'b0000;
                         present_state <= ACTIVE;
                     end
                 end
