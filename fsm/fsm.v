@@ -57,7 +57,7 @@ module fsm #(parameter ACTIVE = 3'b000, parameter ARRIVAL = 3'b001, parameter DE
     
     // train_ids start from 1 to 9.
     reg [9:1] timer_start;
-    reg [4:0] platform_deadline [1:9];
+    reg [4:0] train_deadline [1:9];
     wire [9:1] timer_done;
 
     initial begin
@@ -69,15 +69,15 @@ module fsm #(parameter ACTIVE = 3'b000, parameter ARRIVAL = 3'b001, parameter DE
         initial begin
         timer_start = 9'b0;
 
-        platform_deadline[1] = 5'd10;
-        platform_deadline[2] = 5'd5;
-        platform_deadline[3] = 5'd7;
-        platform_deadline[4] = 5'd15;
-        platform_deadline[5] = 5'd3;
-        platform_deadline[6] = 5'd10;
-        platform_deadline[7] = 5'd8;
-        platform_deadline[8] = 5'd6;
-        platform_deadline[9] = 5'd4;
+        train_deadline[1] = 5'd10;
+        train_deadline[2] = 5'd5;
+        train_deadline[3] = 5'd7;
+        train_deadline[4] = 5'd15;
+        train_deadline[5] = 5'd3;
+        train_deadline[6] = 5'd10;
+        train_deadline[7] = 5'd8;
+        train_deadline[8] = 5'd6;
+        train_deadline[9] = 5'd4;
     end
     end
 
