@@ -7,6 +7,16 @@ module set_outputs #(parameter ACTIVE = 3'b000, parameter ARRIVAL = 3'b001, para
                     input[3:0] bcd_hundreds, input[3:0] bcd_tens, input[3:0] bcd_ones,
                     input[3:0] selected_platform, input direction, input direction_not, input[15:0] platform,
                     output reg[16:0] four_chars_for_seven_segment,output reg[8:0] led);
+
+        wire error_phase;
+
+        error_display_toggle u_error_toggle (
+            .clk(out_clk),
+            // the enable is one bit it's 1 if we are in state: EMER-ERROR.
+            .enable(present_state == EMER_ERROR),
+            .phase(error_phase)
+        );
+
         // Initiallizing the outputs of the segments:
         initial begin
             four_chars_for_seven_segment = {
@@ -18,7 +28,6 @@ module set_outputs #(parameter ACTIVE = 3'b000, parameter ARRIVAL = 3'b001, para
 
             led = 9'b000000000;
         end
-        
 
         always @ (posedge clk) begin
             case(present_state)
@@ -85,11 +94,23 @@ module set_outputs #(parameter ACTIVE = 3'b000, parameter ARRIVAL = 3'b001, para
                 EMER_ERROR: begin
                     // in this state we show E--E and blank-Err oscillating (1s) for 20s
                     // E = 1011, blank(LEDs off) = 11111, - = 1110, r = 1101
+                    EMER_ERROR: begin
+                        if (error_phase == 1'b0) begin
+                            // Display Err
+                            four_chars_for_seven_segment[16:12] <= 5'b11111 ;
+                            four_chars_for_seven_segment[11:8] <= 4'b1011;
+                            four_chars_for_seven_segment[7:4] <= 4'b1101;
+                            four_chars_for_seven_segment[3:0] <= 4'b1101;
+                        end
+                        else begin
+                            // Display E--E
+                            four_chars_for_seven_segment[16:12] <= 5'b01011 ;
+                            four_chars_for_seven_segment[11:8] <= 4'1110;
+                            four_chars_for_seven_segment[7:4] <= 4'1110;
+                            four_chars_for_seven_segment[3:0] <= 4'b1011;
+                        end
+                    end
                     
-                    four_chars_for_seven_segment[16:12] <= 5'b11111 ;
-                    four_chars_for_seven_segment[11:8] <= 4'b1011;
-                    four_chars_for_seven_segment[7:4] <= 4'b1101;
-                    four_chars_for_seven_segment[3:0] <= 4'b1101;
                     //setting LED output
                     // w0=1 - e0=1
                     // However there is an Error here so the last LED is turned on.

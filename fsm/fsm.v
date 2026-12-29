@@ -85,7 +85,7 @@ module fsm #(parameter ACTIVE = 3'b000, parameter ARRIVAL = 3'b001, parameter DE
         .clk(clk),
         .out_clk(out_clk)
     );
-    // we pass the one Hz clk to timer to use it. so it becomes one-second-enabeled.
+    // we pass the one Hz clk to timer to use it. so it becomes one-second-enabled.
     timer timer_for_displaying(
         .clk(out_clk),
         .start(start),
@@ -309,9 +309,6 @@ module fsm #(parameter ACTIVE = 3'b000, parameter ARRIVAL = 3'b001, parameter DE
                     end
                 end
                 EMER_ERROR: begin
-                    // in this state we show E--E and none-Err oscillating (1s) for 20s
-                    // TODO: do we need another timer to represent the sense of oscillating?
-                    // E = 1011, non(LEDs off) = 10000, - = 1110, r = 1101
                     deadline <= 5'b10100;
                     start <= 1;
                     if (is_done == 1) begin
