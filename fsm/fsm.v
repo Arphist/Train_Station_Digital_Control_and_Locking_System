@@ -219,6 +219,13 @@ module fsm #(parameter ACTIVE = 3'b000, parameter ARRIVAL = 3'b001, parameter DE
                         present_state <= ACTIVE;
                     end
                 end
+                // default branch is needed for safety and it's just like initialling.
+                default: begin
+                    present_state <= ACTIVE;
+                    start <= 1'b0;
+                    deadline <= 5'b00000;
+                    selected_platform <= 4'b0000;
+                end
             endcase
         end
     end
