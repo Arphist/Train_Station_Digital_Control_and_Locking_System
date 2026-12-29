@@ -42,6 +42,12 @@ module fsm #(parameter ACTIVE = 3'b000, parameter ARRIVAL = 3'b001, parameter DE
     wire [3:0] bcd_tens;
     wire [3:0] bcd_ones;
 
+    // Trains arrive to the stations and a timer will start, when the deadline ends the train is able to departue,
+    // otherwise the fsm will deny its departure.
+    reg [3:0] timer_start;
+    reg [4:0] deadline [0:3];
+    wire [3:0] timer_done;
+
     initial begin
         start = 1'b0;
         deadline = 5'b00000;
@@ -54,11 +60,39 @@ module fsm #(parameter ACTIVE = 3'b000, parameter ARRIVAL = 3'b001, parameter DE
         .out_clk(out_clk)
     );
     // we pass the one Hz clk to timer to use it. so it becomes one-second-enabeled.
-    timer ut(
+    timer timer_for_displaying(
         .clk(out_clk),
         .start(start),
         .deadline(deadline),
         .is_done(is_done)
+    );
+    // timers for platform departure control:
+    timer ut0 (
+        .clk(out_clk),
+        .start(timer_start[0]),
+        .deadline(deadline[0]),
+        .is_done(timer_done[0])
+    );
+
+    timer ut1 (
+        .clk(out_clk),
+        .start(timer_start[1]),
+        .deadline(deadline[1]),
+        .is_done(timer_done[1])
+    );
+
+    timer ut2 (
+        .clk(out_clk),
+        .start(timer_start[2]),
+        .deadline(deadline[2]),
+        .is_done(timer_done[2])
+    );
+
+    timer ut3 (
+        .clk(out_clk),
+        .start(timer_start[3]),
+        .deadline(deadline[3]),
+        .is_done(timer_done[3])
     );
     braking_time_calculator ubtc (
         .d(distance),
