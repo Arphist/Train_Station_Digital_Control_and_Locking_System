@@ -82,6 +82,7 @@ module fsm #(parameter ACTIVE = 3'b000, parameter ARRIVAL = 3'b001, parameter DE
             platform <= {16{1'b0}};
             present_state <= ACTIVE;
         end else begin
+            // Checking if the state is ACTIVE to ensure that the FSM is not processing and now is in its idle (ACTIVE-state)
             if (command == arrival && present_state== ACTIVE) begin
                 // emergencies always pass through this way.
                 if (train_type)begin
