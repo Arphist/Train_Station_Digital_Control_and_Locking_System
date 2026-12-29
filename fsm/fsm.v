@@ -54,9 +54,11 @@ module fsm #(parameter ACTIVE = 3'b000, parameter ARRIVAL = 3'b001, parameter DE
     // Train_id: 7 - Time: 8s
     // Train_id: 8 - Time: 6s
     // Train_id: 9 - Time: 4s
-    reg [3:0] timer_start;
-    reg [4:0] platform_deadline [0:3];
-    wire [3:0] timer_done;
+    
+    // train_ids start from 1 to 9.
+    reg [9:1] timer_start;
+    reg [4:0] platform_deadline [1:9];
+    wire [9:1] timer_done;
 
     initial begin
         start = 1'b0;
@@ -64,12 +66,19 @@ module fsm #(parameter ACTIVE = 3'b000, parameter ARRIVAL = 3'b001, parameter DE
         platform = {16{1'b0}};
         present_state = ACTIVE;
 
-        timer_start = 4'b0000;
+        initial begin
+        timer_start = 9'b0;
 
-        platform_deadline[0] = 5'd0;
-        platform_deadline[1] = 5'd0;
-        platform_deadline[2] = 5'd0;
-        platform_deadline[3] = 5'd0;
+        platform_deadline[1] = 5'd10;
+        platform_deadline[2] = 5'd5;
+        platform_deadline[3] = 5'd7;
+        platform_deadline[4] = 5'd15;
+        platform_deadline[5] = 5'd3;
+        platform_deadline[6] = 5'd10;
+        platform_deadline[7] = 5'd8;
+        platform_deadline[8] = 5'd6;
+        platform_deadline[9] = 5'd4;
+    end
     end
 
     freq_devider ufd(
@@ -83,34 +92,71 @@ module fsm #(parameter ACTIVE = 3'b000, parameter ARRIVAL = 3'b001, parameter DE
         .deadline(deadline),
         .is_done(is_done)
     );
-    // timers for platform departure control:
-    timer ut0 (
-        .clk(out_clk),
-        .start(timer_start[0]),
-        .deadline(platform_deadline[0]),
-        .is_done(timer_done[0])
-    );
-
+    // timers for platform departure control, we need 9 timers since we have 9 train_ids:
+    // each train has a single timer for itself.
     timer ut1 (
         .clk(out_clk),
         .start(timer_start[1]),
-        .deadline(platform_deadline[1]),
+        .deadline(deadline[1]),
         .is_done(timer_done[1])
     );
 
     timer ut2 (
         .clk(out_clk),
         .start(timer_start[2]),
-        .deadline(platform_deadline[2]),
+        .deadline(deadline[2]),
         .is_done(timer_done[2])
     );
 
     timer ut3 (
         .clk(out_clk),
         .start(timer_start[3]),
-        .deadline(platform_deadline[3]),
+        .deadline(deadline[3]),
         .is_done(timer_done[3])
     );
+
+    timer ut4 (
+        .clk(out_clk),
+        .start(timer_start[4]),
+        .deadline(deadline[4]),
+        .is_done(timer_done[4])
+    );
+
+    timer ut5 (
+        .clk(out_clk),
+        .start(timer_start[5]),
+        .deadline(deadline[5]),
+        .is_done(timer_done[5])
+    );
+
+    timer ut6 (
+        .clk(out_clk),
+        .start(timer_start[6]),
+        .deadline(deadline[6]),
+        .is_done(timer_done[6])
+    );
+
+    timer ut7 (
+        .clk(out_clk),
+        .start(timer_start[7]),
+        .deadline(deadline[7]),
+        .is_done(timer_done[7])
+    );
+
+    timer ut8 (
+        .clk(out_clk),
+        .start(timer_start[8]),
+        .deadline(deadline[8]),
+        .is_done(timer_done[8])
+    );
+
+    timer ut9 (
+        .clk(out_clk),
+        .start(timer_start[9]),
+        .deadline(deadline[9]),
+        .is_done(timer_done[9])
+    );
+
     braking_time_calculator ubtc (
         .d(distance),
         .k(speed_k),
@@ -198,20 +244,12 @@ module fsm #(parameter ACTIVE = 3'b000, parameter ARRIVAL = 3'b001, parameter DE
                     end
                 end
             end else if (command == departure && present_state == ACTIVE) begin
-                // TODO: the train is ready when the timer which we had set for it reaches the end.
-                //  for instance train #5 has to wait for 6s then it's able to leave.
-                // case(train_id):
-                // 4'b0000: if (ready_depart[0]) present_state <= DEPARTURE;
-                // 4'b0001: if (ready_depart[1]) present_state <= DEPARTURE;
-                // 4'b0010: if (ready_depart[2]) present_state <= DEPARTURE;
-                // 4'b0011: if (ready_depart[3]) present_state <= DEPARTURE;
-                // 4'b0100: if (ready_depart[4]) present_state <= DEPARTURE;
-                // 4'b0101: if (ready_depart[5]) present_state <= DEPARTURE;
-                // 4'b0110: if (ready_depart[6]) present_state <= DEPARTURE;
-                // 4'b0111: if (ready_depart[7]) present_state <= DEPARTURE;
-                // 4'b1000: if (ready_depart[8]) present_state <= DEPARTURE;
-                // 4'b1001: if (ready_depart[9]) present_state <= DEPARTURE;
-                // endcase
+                // once the train_keeper timer over, the train is able to leave
+                // in command == departure we ain't given the selected_platform, we're just given the train_id wich is departing.
+                        if (timer_done[train_id]) begin
+                            timer_start[train_id] <= 1'b0;
+                            present_state <= DEPARTURE;
+                        end
             end
             case(present_state)
                 ARRIVAL: begin
@@ -225,6 +263,9 @@ module fsm #(parameter ACTIVE = 3'b000, parameter ARRIVAL = 3'b001, parameter DE
                         deadline <= 5'b00000;
                         selected_platform <= 4'b0000;
                         present_state <= ACTIVE;
+
+                        // now when the train arrives completely, we should start the timer for the train in the selected_platform to wait:
+                        timer_start[train_id] <= 1'b1;
                     end
                 end
                 DEPARTURE: begin
@@ -246,8 +287,6 @@ module fsm #(parameter ACTIVE = 3'b000, parameter ARRIVAL = 3'b001, parameter DE
                         deadline <= 5'b00000;
                         selected_platform <= 4'b0000;
                         present_state <= ACTIVE;
-
-                        // now we should start the timer for the train in the selected_platform to wait
 
                     // Search for the platform and after departure empty it.
                     if      (platform[3:0] == train_id) begin platform[3:0] <= 4'b0000; end
