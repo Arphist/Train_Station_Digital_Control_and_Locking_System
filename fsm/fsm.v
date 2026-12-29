@@ -2,7 +2,7 @@
 
 module fsm #(parameter ACTIVE = 3'b000, parameter ARRIVAL = 3'b001, parameter DEPARTURE = 3'b010,
             parameter BRAKE = 3'b011, parameter EMER_ERROR = 3'b100, parameter EMER_CROSS = 3'b101)
-
+            // the entire FSM uses fpga clk.
             (input clk, input[2:0] command, input[2:0] distance, input[1:0]speed_k, input train_type,
              input direction, input[3:0]train_id, output wire[16:0] four_chars_for_seven_segment,output wire[8:0] led);
              // I assumed that train_type will be given to the module, train_type = 0 -> ordinary and 1 -> aids_express
@@ -41,6 +41,7 @@ module fsm #(parameter ACTIVE = 3'b000, parameter ARRIVAL = 3'b001, parameter DE
         present_state = ACTIVE;
     end
 
+    // timer turns fpga clk to one Hz clk inside itself.
     timer ut(
         .clk(clk),
         .start(start),
@@ -53,6 +54,7 @@ module fsm #(parameter ACTIVE = 3'b000, parameter ARRIVAL = 3'b001, parameter DE
         .t(t),
         .is_negative(is_negative)
     );
+    // parameters are passed before instance-name, we share fsm and output_setter parameters
     set_outputs #(
         .ACTIVE(ACTIVE),
         .ARRIVAL(ARRIVAL),
@@ -159,21 +161,24 @@ module fsm #(parameter ACTIVE = 3'b000, parameter ARRIVAL = 3'b001, parameter DE
                     start <= 1;
                     deadline <= 5'b01010;
 
-                    // searchin to find the platform which the train locates in.
-                    if      (platform[3:0] == train_id) begin platform[3:0] <= 4'b0000;
-                                                            selected_platform <= platform[3:0] end
-                    else if (platform[7:4] == train_id) begin platform[7:4] <= 4'b0000;
-                                                            selected_platform <= platform[7:4] end
-                    else if (platform[11:8] == train_id) begin platform[11:8] <= 4'b0000; 
-                                                            selected_platform <= platform[11:8] end
-                    else if (platform[15:12] == train_id) begin platform[15:12] <= 4'b0000; 
-                                                                selected_platform <= platform[15:12] end
+                    // searchin to find the platform which the train locates in to select it.
+                    if      (platform[3:0] == train_id) begin selected_platform <= platform[3:0]; end
+                    else if (platform[7:4] == train_id) begin selected_platform <= platform[7:4]; end
+                    else if (platform[11:8] == train_id) begin selected_platform <= platform[11:8]; end
+                    else if (platform[15:12] == train_id) begin selected_platform <= platform[15:12]; end
 
                     if (is_done == 1) begin
                         start <= 0;
                         deadline <= 5'b00000;
                         selected_platform <= 4'b0000;
                         present_state <= ACTIVE;
+
+                    // Search for the platform and after departure empty it.
+                    if      (platform[3:0] == train_id) begin platform[3:0] <= 4'b0000; end
+                    else if (platform[7:4] == train_id) begin platform[7:4] <= 4'b0000; end
+                    else if (platform[11:8] == train_id) begin platform[11:8] <= 4'b0000; end
+                    else if (platform[15:12] == train_id) begin platform[15:12] <= 4'b0000; end
+
                     end
                 end
                 BRAKE: begin
