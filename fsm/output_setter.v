@@ -96,6 +96,12 @@ module set_outputs #(parameter ACTIVE = 3'b000, parameter ARRIVAL = 3'b001, para
                     // w0=1 - e0=1
                     // and there is NO Error here so the last LED is turned off.
                     led <= {6'b000000,1'b1,1'b1,1'b0};
+                    // default branch is needed for safety and it's just like initialling.
+                end default: begin
+                    present_state <= ACTIVE;
+                    start <= 1'b0;
+                    deadline <= 5'b00000;
+                    selected_platform <= 4'b0000;
                 end
             endcase
         end
