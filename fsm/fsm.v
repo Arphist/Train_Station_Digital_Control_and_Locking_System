@@ -208,6 +208,7 @@ module fsm #(parameter ACTIVE = 3'b000, parameter ARRIVAL = 3'b001, parameter DE
         .EMER_ERROR(EMER_ERROR)
     ) uso (
         .clk(clk),
+        .out_clk(out_clk),
         .platform(platform),
         .present_state(present_state),
         .train_id(train_id_reg),
@@ -343,7 +344,7 @@ module fsm #(parameter ACTIVE = 3'b000, parameter ARRIVAL = 3'b001, parameter DE
                     end
                 end
                 BRAKE: begin
-                    // in BRAKE we assign the ouput for 5s
+                    // in BRAKE we assign the output for 5s
                     // E = 1011
                     deadline <= 5'b00101;
                     start <= 1;
