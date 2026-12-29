@@ -14,7 +14,7 @@ module fsm #(parameter ACTIVE = 3'b000, parameter ARRIVAL = 3'b001, parameter DE
     wire direction_not;
     not n0(direction_not,direction);
     reg start;
-    wire is_done, out_clk;
+    wire is_done;
     // time calculated for braking
     wire[9:0] t;
     wire is_negative;
@@ -40,11 +40,7 @@ module fsm #(parameter ACTIVE = 3'b000, parameter ARRIVAL = 3'b001, parameter DE
         platform = {16{1'b0}};
         present_state = ACTIVE;
     end
-   
-    freq_devider ufd(
-        .clk(clk),
-        .out_clk(out_clk)
-    );
+
     timer ut(
         .clk(clk),
         .start(start),
@@ -57,15 +53,16 @@ module fsm #(parameter ACTIVE = 3'b000, parameter ARRIVAL = 3'b001, parameter DE
         .t(t),
         .is_negative(is_negative)
     );
-    set_outputs uso #(
+    set_outputs #(
         .ACTIVE(ACTIVE),
         .ARRIVAL(ARRIVAL),
         .DEPARTURE(DEPARTURE),
         .BRAKE(BRAKE),
         .EMER_CROSS(EMER_CROSS),
         .EMER_ERROR(EMER_ERROR)
-    ) (
-        .out_clk(out_clk),
+    ) uso (
+        .clk(clk),
+        .platform(platform),
         .present_state(present_state),
         .train_id(train_id),
         .t(t),
@@ -160,17 +157,21 @@ module fsm #(parameter ACTIVE = 3'b000, parameter ARRIVAL = 3'b001, parameter DE
 
                     start <= 1;
                     deadline <= 5'b01010;
+
+                    // searchin to find the platform which the train locates in.
+                    if      (platform[3:0] == train_id) begin platform[3:0] <= 4'b0000;
+                                                            selected_platform <= platform[3:0] end
+                    else if (platform[7:4] == train_id) begin platform[7:4] <= 4'b0000;
+                                                            selected_platform <= platform[7:4] end
+                    else if (platform[11:8] == train_id) begin platform[11:8] <= 4'b0000; 
+                                                            selected_platform <= platform[11:8] end
+                    else if (platform[15:12] == train_id) begin platform[15:12] <= 4'b0000; 
+                                                                selected_platform <= platform[15:12] end
+
                     if (is_done == 1) begin
                         start <= 0;
                         deadline <= 5'b00000;
                         present_state <= ACTIVE;
-                    
-                    // searchin to find the platform which the train locates in.
-                    if begin(platform[3:0] == train_id) platform[3:0] <= 4'b0000; end
-                    else if begin(platform[7:4] == train_id) platform[7:4] <= 4'b0000; end
-                    else if begin(platform[11:8] == train_id) platform[11:8] <= 4'b0000; end
-                    else if begin(platform[15:12] == train_id) platform[15:12] <= 4'b0000; end
-                    
                     end
                 end
                 BRAKE: begin

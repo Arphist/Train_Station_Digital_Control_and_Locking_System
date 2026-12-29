@@ -3,14 +3,14 @@
 module set_outputs #(parameter ACTIVE = 3'b000, parameter ARRIVAL = 3'b001, parameter DEPARTURE = 3'b010,
                     parameter BRAKE = 3'b011, parameter EMER_ERROR = 3'b100, parameter EMER_CROSS = 3'b101)
 
-                    (input out_clk, input[2:0] present_state, input[3:0] train_id, input[9:0] t,
-                    input[3:0] selected_platform, input direction, input direction_not, 
+                    (input clk, input[2:0] present_state, input[3:0] train_id, input[9:0] t,
+                    input[3:0] selected_platform, input direction, input direction_not, input[15:0] platform,
                     output reg[16:0] four_chars_for_seven_segment,output reg[8:0] led);
 
 
-        always @ (posedge out_clk) begin
+        always @ (posedge clk) begin
             case(present_state)
-                ACTIVE:
+                ACTIVE: begin
                     // // in ACTIVE the outputs show the train_ids in platform.
 
                     four_chars_for_seven_segment[16:12] <= {1'b0,platform[3:0]};
@@ -19,6 +19,7 @@ module set_outputs #(parameter ACTIVE = 3'b000, parameter ARRIVAL = 3'b001, para
                     four_chars_for_seven_segment[3:0] <= platform[15:12];
                     // all LEDs turns off:
                     led <= {9{1'b0}};
+                end
                 ARRIVAL: begin
                     // in ARRIVAL we assign the output for 10s
                     // A = 1010, P = 1100
